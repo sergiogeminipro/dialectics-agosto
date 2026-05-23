@@ -1,13 +1,82 @@
 @import "tailwindcss";
 
+@theme {
+  /* Mapeo del color Slate-50 al Sandy Beige tropical */
+  --color-slate-5: #fdfdfd;
+  --color-slate-50: #FDFCF7;
+  --color-slate-100: #F5F3EC;
+  --color-slate-200: #EAE6DB;
+  
+  /* Mapeo de Indigo al color Stitch Blue principal y azul marino profundo */
+  --color-indigo-50: #eef7f9;
+  --color-indigo-100: #d6eef2;
+  --color-indigo-200: #b0e0e6;
+  --color-indigo-500: #5b92b5;
+  --color-indigo-600: #457b9d; /* Stitch Blue */
+  --color-indigo-700: #1d3557; /* Navy tropical profundo */
+  --color-indigo-800: #112237;
+  --color-indigo-900: #0a1523;
+  --color-indigo-950: #050a11;
+
+  /* Mapeo de Emerald al Leaf Green para consistencia en éxitos */
+  --color-emerald-50: #f0fdf4;
+  --color-emerald-500: #6DBF8E; /* Leaf Green */
+  --color-emerald-600: #509e72;
+
+  /* Mapeo de Rose al Hibiscus Pink */
+  --color-rose-50: #fff0f3;
+  --color-rose-500: #FF708C; /* Hibiscus Pink */
+  --color-rose-600: #e5657e;
+  
+  /* Sobreescritura de los colores de botones de módulos base para usar la paleta tropical */
+  --color-blue-600: #457b9d; /* Mod 1 - Stitch Blue */
+  --color-emerald-600: #6DBF8E; /* Mod 2 - Leaf Green */
+  --color-purple-600: #80CED7; /* Mod 3 - Accent Aqua */
+  --color-orange-600: #FAD2E1; /* Mod 4 - Sunset Pink */
+  
+  /* Variantes pasteles personalizadas para el selector */
+  --color-indigo-400: #64b5f6;
+  --color-teal-400: #80CED7;
+  --color-violet-400: #c5b3e6;
+  --color-pink-400: #FF708C;
+  --color-slate-500: #8ba3b0;
+  --color-cyan-500: #80CED7;
+  --color-rose-400: #FF708C;
+  --color-amber-400: #ffd54f;
+
+  /* Acentos del sistema Stitch */
+  --color-accent-pink: #FF708C;
+  --color-accent-green: #6DBF8E;
+  --color-accent-aqua: #80CED7;
+  
+  --color-background-light: #FDFCF7;
+  --color-background-dark: #133339;
+}
+
 body { 
-  background-color: #f8fafc;
-  color: #0f172a;
+  background-color: var(--color-slate-50);
+  color: #111518;
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
+}
+
+.island-shadow {
+  box-shadow: 0 10px 30px -5px rgba(69, 123, 157, 0.15);
+}
+
+.wave-bg {
+  background: linear-gradient(135deg, #457b9d 0%, #80CED7 100%);
+}
+
+.ai-gradient {
+  background: linear-gradient(135deg, #457b9d 0%, #80CED7 100%);
+}
+
+.ai-glow {
+  box-shadow: 0 0 20px rgba(69, 123, 157, 0.4);
 }
 
 .hide-scrollbar::-webkit-scrollbar { display: none; }
 .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-
 
 /* Estilos para el texto de la historia */
 .word-unit { 
@@ -20,26 +89,27 @@ body {
   line-height: 1.1;
 }
 .word-text {
-  font-weight: 500;
-  color: #334155;
+  font-weight: 600;
+  color: #1d3557;
   font-size: 1.15rem;
 }
 .word-pron { 
   font-size: 0.65rem; 
-  color: #6366f1; 
+  color: #457b9d; 
   font-family: 'Plus Jakarta Sans', sans-serif; 
   margin-top: 2px;
   height: 0.9rem;
-  opacity: 0.7;
+  opacity: 0.8;
   font-weight: 700;
 }
 .word-divider {
   width: 80%;
   height: 1px;
-  background-color: #f1f5f9;
+  background-color: #e2e8f0;
   margin: 1px 0;
 }
 .sentence-active {
-  background-color: rgba(99, 102, 241, 0.06);
+  background-color: rgba(69, 123, 157, 0.08);
   border-radius: 6px;
 }
+
