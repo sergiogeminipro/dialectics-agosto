@@ -14,7 +14,8 @@ import {
   CheckCircle2,
   RefreshCcw,
   X,
-  RotateCcw
+  RotateCcw,
+  Lock
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { saveUserStats, getUserStats, saveGlobalSettings, getGlobalSettings, saveCustomModules, getCustomModules, deleteModuleData } from '../services/firestoreService';
@@ -62,7 +63,9 @@ const COLORS = [
 ];
 
 const ModuleSelector: React.FC<Props> = ({ onSelect, onOpenTutor, onOpenUserHub }) => {
-  const { user } = useAuth();
+  const { user, subscription } = useAuth();
+  
+  const isPremium = subscription?.tier === 'premium' || user?.uid === 'guest-dev-user';
   // Clave única para forzar el re-montaje de componentes tras la importación
   const [appKey, setAppKey] = useState(0);
 
@@ -327,15 +330,36 @@ const ModuleSelector: React.FC<Props> = ({ onSelect, onOpenTutor, onOpenUserHub 
 
       <div className="p-6 space-y-10 animate-in fade-in duration-500">
         {/* ACCESO TUTOR IA */}
-        <button onClick={onOpenTutor} className="w-full h-24 p-5 bg-indigo-600 rounded-[2rem] shadow-xl flex items-center justify-between text-white group border-b-4 border-black/10 active:scale-[0.98] transition-transform">
-          <div className="flex items-center gap-4">
-            <div className="w-11 h-11 bg-white/20 rounded-2xl flex items-center justify-center"><Wand2 size={22} /></div>
+        <button 
+          onClick={isPremium ? onOpenTutor : undefined} 
+          className={`w-full h-24 p-5 rounded-[2rem] shadow-xl flex items-center justify-between group border-b-4 active:scale-[0.98] transition-all relative overflow-hidden ${
+            isPremium 
+              ? 'bg-indigo-600 text-white border-black/10' 
+              : 'bg-slate-200 text-slate-400 border-slate-300 cursor-not-allowed'
+          }`}
+        >
+          <div className="flex items-center gap-4 relative z-10">
+            <div className={`w-11 h-11 rounded-2xl flex items-center justify-center ${
+              isPremium ? 'bg-white/20' : 'bg-slate-300'
+            }`}>
+              {isPremium ? <Wand2 size={22} /> : <Lock size={20} />}
+            </div>
             <div className="text-left">
               <h3 className="font-black leading-tight">Tutor Maestro IA</h3>
-              <p className="text-white/60 text-[9px] font-bold uppercase mt-0.5 tracking-widest">Soporte 24/7</p>
+              <p className={`${isPremium ? 'text-white/60' : 'text-slate-400'} text-[9px] font-bold uppercase mt-0.5 tracking-widest`}>
+                {isPremium ? 'Soporte 24/7' : 'Solo Plan Premium'}
+              </p>
             </div>
           </div>
-          <ChevronRight size={20} className="text-white/30" />
+          {isPremium ? (
+            <ChevronRight size={20} className="text-white/30" />
+          ) : (
+            <div className="px-3 py-1 bg-white text-slate-400 text-[8px] font-black uppercase rounded-lg border border-slate-300">Bloqueado</div>
+          )}
+          
+          {!isPremium && (
+             <div className="absolute inset-0 bg-slate-400/5 backdrop-blur-[1px] pointer-events-none" />
+          )}
         </button>
 
         {/* LISTA DE MÓDULOS BASE */}

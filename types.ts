@@ -105,3 +105,13 @@ export interface AIListeningExercise {
   }>;
   createdAt: number;
 }
+
+export type SubscriptionTier = 'none' | 'basic' | 'premium';
+
+export interface UserSubscription {
+  tier: SubscriptionTier;
+  status: 'active' | 'inactive' | 'canceled' | 'past_due' | 'trialing';
+  expiresAt?: number;
+  stripeCustomerId?: string;
+  stripeSubscriptionId?: string;
+}

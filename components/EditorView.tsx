@@ -15,13 +15,14 @@ interface Props {
   onDeleteStory: (id: string) => void;
   onBack: () => void;
   gemini: GeminiService;
+  isPremium?: boolean;
 }
 
 type EditorMode = 'list' | 'edit_word' | 'edit_story' | 'import' | 'ai_generator';
 
 const EditorView: React.FC<Props> = ({ 
   words, stories, onSave, onSaveStory, onBulkSave, onBulkSaveStories, 
-  onDeleteWord, onDeleteStory, onBack, gemini 
+  onDeleteWord, onDeleteStory, onBack, gemini, isPremium = false 
 }) => {
   const [activeTab, setActiveTab] = useState<'vocab' | 'stories'>('vocab');
   const [mode, setMode] = useState<EditorMode>('list');
@@ -268,7 +269,15 @@ const EditorView: React.FC<Props> = ({
                  <div className="grid grid-cols-6 gap-2 max-h-32 overflow-y-auto mb-6 p-1 bg-white/40 rounded-xl border border-slate-200">
                     {COMMON_EMOJIS.map(e => (<button key={e} onClick={() => setEditingWord({...editingWord, img: e})} className={`text-xl p-2 hover:bg-white rounded-xl transition-all ${editingWord.img === e ? 'bg-white shadow-md ring-2 ring-indigo-400' : 'opacity-60'}`}>{e}</button>))}
                  </div>
-                 <button onClick={handleOpenAIPanel} className="w-full py-4 bg-indigo-600 text-white rounded-[1.5rem] text-xs font-black flex items-center justify-center gap-2 shadow-xl ai-glow active:scale-95 transition-all"><Icon name="wand-sparkles" /> Generar Imagen con IA</button>
+                 <button 
+                    onClick={() => {
+                      if (isPremium) handleOpenAIPanel();
+                      else alert("La generación de imágenes con IA requiere el Plan Premium.");
+                    }} 
+                    className={`w-full py-4 ${isPremium ? 'bg-indigo-600' : 'bg-slate-300'} text-white rounded-[1.5rem] text-xs font-black flex items-center justify-center gap-2 shadow-xl ${isPremium ? 'ai-glow' : ''} active:scale-95 transition-all`}
+                 >
+                    <Icon name={isPremium ? "wand-sparkles" : "lock"} /> {isPremium ? 'Generar Imagen con IA' : 'Función Premium (IA)'}
+                 </button>
               </div>
            </div>
         </div>
@@ -365,8 +374,16 @@ const EditorView: React.FC<Props> = ({
               </div>
            </div>
            {activeTab === 'vocab' && (
-              <button onClick={() => setMode('ai_generator')} className="w-full py-4 bg-indigo-600 text-white rounded-[1.2rem] flex items-center justify-center gap-3 font-black text-xs shadow-xl ai-glow">
+              <button 
+                onClick={() => {
+                  if (isPremium) setMode('ai_generator');
+                  else alert("El generador de vocabulario con IA requiere el Plan Premium.");
+                }} 
+                className={`w-full py-4 ${isPremium ? 'bg-indigo-600 ai-glow' : 'bg-slate-300'} text-white rounded-[1.2rem] flex items-center justify-center gap-3 font-black text-xs shadow-xl relative overflow-hidden`}
+              >
+                 {!isPremium && <Icon name="lock" />}
                  <Icon name="wand-magic-sparkles" /> Generador de Vocabulario con IA
+                 {!isPremium && <span className="absolute right-4 bg-white/20 px-2 py-0.5 rounded text-[8px]">PREMIUM</span>}
               </button>
            )}
         </div>

@@ -1,0 +1,9 @@
+{
+  "name": "Dialectics IA Idioms",
+  "description": "Tu plataforma de inglés con IA. Aprende con conversaciones en vivo, historias generadas por IA y vocabulario visual.",
+  "requestFramePermissions": [
+    "microphone",
+    "camera",
+    "geolocation"
+  ]
+}

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 
 const AuthScreen: React.FC = () => {
-    const { login, register, googleLogin, error, clearError, loading: authLoading } = useAuth();
+    const { login, register, googleLogin, error, clearError, loading: authLoading, guestLogin } = useAuth();
     const [isRegister, setIsRegister] = useState(false);
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
@@ -152,6 +152,14 @@ const AuthScreen: React.FC = () => {
                         <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" />
                     </svg>
                     Continuar con Google
+                </button>
+
+                <button
+                    onClick={guestLogin}
+                    disabled={loading}
+                    className="w-full mt-4 py-3 bg-slate-100 border-2 border-transparent rounded-2xl font-black text-[10px] text-slate-500 uppercase tracking-widest hover:bg-slate-200 active:scale-[0.98] transition-all disabled:opacity-50"
+                >
+                    Entrar como invitado (Skip)
                 </button>
 
                 {/* Toggle link */}

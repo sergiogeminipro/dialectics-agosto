@@ -22,7 +22,9 @@ interface Props {
 }
 
 const ModuleApp: React.FC<Props> = ({ moduleId, onExit }) => {
-  const { user } = useAuth();
+  const { user, subscription } = useAuth();
+  const isPremium = subscription?.tier === 'premium' || user?.uid === 'guest-dev-user';
+  
   const [view, setView] = useState<ViewState>('home');
   const [selectedGroupId, setSelectedGroupId] = useState<number | null>(null);
   const [words, setWords] = useState<Word[]>([]);
@@ -272,7 +274,20 @@ const ModuleApp: React.FC<Props> = ({ moduleId, onExit }) => {
 
         {view === 'flashcards_hard_group' && selectedGroupId !== null && <FlashcardSession sessionType="hard" words={words.slice(selectedGroupId * 25, (selectedGroupId + 1) * 25).filter(w => srsData[w.id]?.difficulty === 'hard')} srsData={srsData} onUpdateSRS={handleUpdateSRS} onBulkUpdateSRS={handleBulkUpdateSRS} onToggleListeningFocus={handleToggleListeningFocus} settings={settings} onBack={() => setView('home')} />}
 
-        {view === 'tutor' && <AITutor onBack={() => setView('home')} />}
+        {view === 'tutor' && (
+          isPremium ? <AITutor onBack={() => setView('home')} /> : (
+            <div className="h-full flex items-center justify-center p-8 text-center bg-slate-50 animate-in fade-in">
+              <div className="space-y-6">
+                <div className="w-20 h-20 bg-indigo-100 text-indigo-600 rounded-[2rem] flex items-center justify-center text-3xl mx-auto shadow-inner"><Icon name="lock" /></div>
+                <div>
+                  <h2 className="text-2xl font-black text-slate-800">IA Tutor Maestro</h2>
+                  <p className="text-slate-500 font-bold mt-2 text-sm">Esta función requiere el Plan Premium (IA).</p>
+                </div>
+                <button onClick={() => setView('home')} className="px-8 py-3 bg-indigo-600 text-white rounded-2xl font-black text-xs uppercase tracking-widest shadow-lg">Volver</button>
+              </div>
+            </div>
+          )
+        )}
 
         {view === 'exercises' && <WritingExercises words={words.slice((selectedGroupId || 0) * 25, (selectedGroupId || 0) * 25 + 25)} srsData={srsData} onUpdateSRS={handleUpdateSRS} onBack={() => setView('home')} />}
 
@@ -288,7 +303,7 @@ const ModuleApp: React.FC<Props> = ({ moduleId, onExit }) => {
 
         {view === 'progress' && <ProgressView words={words} srsData={srsData} onUpdateSRS={handleUpdateSRS} onBack={() => setView('home')} />}
         {view === 'settings' && <SettingsView settings={settings} onSave={(s) => { setSettings(s); setView('home'); localStorage.setItem(`settings_${moduleId}`, JSON.stringify(s)); syncToFirestore({ settings: s }); }} onBack={() => setView('home')} />}
-        {view === 'stories' && <StoryView words={words} stories={stories} onSaveStory={handleSaveStory} onBack={() => setView('home')} gemini={gemini.current} />}
+        {view === 'stories' && <StoryView words={words} stories={stories} onSaveStory={handleSaveStory} onBack={() => setView('home')} gemini={gemini.current} isPremium={isPremium} />}
         {view === 'editor' && (
           <EditorView
             words={words}
@@ -301,6 +316,7 @@ const ModuleApp: React.FC<Props> = ({ moduleId, onExit }) => {
             onDeleteStory={handleDeleteStory}
             onBack={() => setView('home')}
             gemini={gemini.current}
+            isPremium={isPremium}
           />
         )}
       </div>

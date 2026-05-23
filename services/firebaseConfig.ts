@@ -5,29 +5,43 @@ import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check';
 
 
 
+
 const firebaseConfig = {
     apiKey: (import.meta as any).env.VITE_FIREBASE_API_KEY || "AIzaSyDGgWMw6GcU0wZrCjZUL_G7B_TTyBW8zV0",
     authDomain: "dialectics-idiomas.firebaseapp.com",
     projectId: "dialectics-idiomas",
     storageBucket: "dialectics-idiomas.firebasestorage.app",
     messagingSenderId: "411243708564",
-    appId: "1:411243708564:web:ccd38c71e9ef6bd626f481"
+    appId: "1:411243708564:web:002b888d005b1bcc26f481"
 };
 
-const app = initializeApp(firebaseConfig);
+console.log("Initializing Firebase with config:", firebaseConfig.projectId);
+
+let app;
+try {
+    app = initializeApp(firebaseConfig);
+    console.log("Firebase App initialized successfully");
+} catch (e) {
+    console.error("FAILED to initialize Firebase App:", e);
+}
+
 export const auth = getAuth(app);
 export const db = getFirestore(app);
 
-// Initialize App Check with reCAPTCHA v3
-let appCheck;
+// App Check initialization - DISABLED TEMPORARILY TO FIX BLANK SCREEN
+/*
 if (typeof window !== 'undefined') {
     const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-    const isFirebaseStudio = window.location.hostname.includes('studio.firebase.google.com') || window.location.hostname.includes('web.app');
-    const siteKey = (import.meta as any).env.VITE_RECAPTCHA_SITE_KEY;
+    const siteKey = (import.meta as any).env.VITE_RECAPTCHA_SITE_KEY || "6Ldnd30sAAAAAGuNcnIX2QlL18BUmyqq5BYp23ep";
 
-    if (!isLocalhost && siteKey && siteKey !== 'PLACEHOLDER_RECAPTCHA_SITE_KEY') {
+    if (isLocalhost) {
+        (window as any).FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+    }
+
+    if (siteKey && siteKey !== 'PLACEHOLDER_RECAPTCHA_SITE_KEY' && siteKey !== '') {
         try {
-            appCheck = initializeAppCheck(app, {
+            console.log("Initializing App Check with siteKey:", siteKey);
+            initializeAppCheck(app, {
                 provider: new ReCaptchaV3Provider(siteKey),
                 isTokenAutoRefreshEnabled: true
             });
@@ -35,15 +49,11 @@ if (typeof window !== 'undefined') {
         } catch (error) {
             console.error("Firebase App Check failed to initialize:", error);
         }
-    } else if (isLocalhost) {
-        console.warn("Firebase App Check is disabled on localhost for development.");
-    } else {
-        console.warn("Firebase App Check is NOT initialized. VITE_RECAPTCHA_SITE_KEY is missing or invalid. Firebase calls may fail in production.");
     }
 }
-
-
+*/
 
 export const googleProvider = new GoogleAuthProvider();
 
 export default app;
+

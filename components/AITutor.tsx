@@ -1,5 +1,6 @@
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { GoogleGenAI, LiveServerMessage, Modality, Blob } from '@google/genai';
 import { Icon } from '../constants';
 
 import { Word, SRSItem } from '../types';
@@ -185,7 +186,9 @@ const AITutor: React.FC<Props> = ({ onBack }) => {
   const [listeningType, setListeningType] = useState<'dialogue' | 'story' | 'speech'>('dialogue');
   const [listeningTheme, setListeningTheme] = useState('');
   const [listeningData, setListeningData] = useState<any>(null);
-  const [listeningAudio, setListeningAudio] = useState<string | null>(null);
+  const [listeningAudios, setListeningAudios] = useState<(string | null)[]>([]);
+  const [listeningLineIndex, setListeningLineIndex] = useState(0);
+  const [playbackSpeed, setPlaybackSpeed] = useState(1);
   const [showListeningText, setShowListeningText] = useState(false);
   const [listeningResults, setListeningResults] = useState<Record<number, number>>({});
   const [showListeningQuizResult, setShowListeningQuizResult] = useState(false);
@@ -202,11 +205,15 @@ const AITutor: React.FC<Props> = ({ onBack }) => {
   const [evalResults, setEvalResults] = useState<Record<string, any>>({});
   const [isLoading, setIsLoading] = useState(false);
 
+  const liveSessionRef = useRef<any>(null);
+  const audioContextRef = useRef<AudioContext | null>(null);
+  const inputAudioContextRef = useRef<AudioContext | null>(null);
+  const nextStartTimeRef = useRef(0);
+  const sourcesRef = useRef(new Set<AudioBufferSourceNode>());
   const gemini = useRef(new GeminiService());
 
   const chatScrollRef = useRef<HTMLDivElement>(null);
   const syncTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
 
   const synthRef = useRef(window.speechSynthesis);
 
@@ -301,9 +308,15 @@ const AITutor: React.FC<Props> = ({ onBack }) => {
           }
         }
       }
-    } catch (e) {
-
-      alert("Error al cargar entrenamiento.");
+    } catch (e: any) {
+      console.error("Gemini Error:", e);
+      let errorMsg = "Error al conectar con la IA.";
+      if (e.message?.includes("leaked")) {
+        errorMsg = "CLAVE API BLOQUEADA: La clave API actual ha sido filtrada y desactivada por Google. Por favor, actualiza tu archivo .env con una nueva clave de AI Studio.";
+      } else if (e.message?.includes("API Key not found")) {
+        errorMsg = "CLAVE API FALTANTE: No se encontró una clave API de Gemini configurada.";
+      }
+      alert(errorMsg);
       setStep('grammar_selection');
     } finally {
       setIsLoading(false);
@@ -325,8 +338,12 @@ const AITutor: React.FC<Props> = ({ onBack }) => {
         setDrillStep('exercise');
         setChatMessages(prev => [...prev, { role: 'tutor', text: "He generado una nueva serie de ejercicios para esta lección." }]);
       }
-    } catch (e) {
-      alert("Error al generar nuevos ejemplos.");
+    } catch (e: any) {
+      let errorMsg = "Error al generar nuevos ejemplos.";
+      if (e.message?.includes("leaked")) {
+        errorMsg = "La clave API está bloqueada (filtrada).";
+      }
+      alert(errorMsg);
     } finally {
       setIsLoading(false);
     }
@@ -386,12 +403,21 @@ const AITutor: React.FC<Props> = ({ onBack }) => {
   const handleGenListening = async () => {
     if (!listeningTheme.trim() || !selectedLesson) return;
     setIsLoading(true);
+    setListeningAudios([]);
+    setListeningLineIndex(0);
     try {
       const data = await gemini.current.generateListeningExercise(listeningTheme, getVocabForGemini(), listeningType, selectedLesson.title);
       if (data) {
         setListeningData(data);
-        const audio = await gemini.current.generateMultiSpeakerAudio(data.audioScript);
-        setListeningAudio(audio);
+        
+        // Generar audios frase por frase en paralelo
+        const audioPromises = data.lines.map((line: any) => {
+          const script = listeningType === 'dialogue' ? `${line.speaker}: ${line.text}` : line.text;
+          return gemini.current.generateMultiSpeakerAudio(script);
+        });
+        
+        const audios = await Promise.all(audioPromises);
+        setListeningAudios(audios);
 
         // Save exercise to Firestore
         if (user) {
@@ -410,7 +436,6 @@ const AITutor: React.FC<Props> = ({ onBack }) => {
         }
       }
     } catch (e) {
-
       console.error(e);
       alert("Error al generar el entrenamiento de escucha.");
     } finally {
@@ -420,16 +445,107 @@ const AITutor: React.FC<Props> = ({ onBack }) => {
 
 
 
+  const encode = (b: Uint8Array) => { let s = ''; b.forEach(v => s += String.fromCharCode(v)); return btoa(s); };
+  const decode_inner = (s: string) => { let b = atob(s), r = new Uint8Array(b.length); for(let i=0; i<b.length; i++) r[i] = b.charCodeAt(i); return r; };
+  const decodeAudioData_inner = async (d: Uint8Array, ctx: AudioContext, sr: number, ch: number) => {
+    const d16 = new Int16Array(d.buffer), f = d16.length / ch, b = ctx.createBuffer(ch, f, sr);
+    for (let c = 0; c < ch; c++) { let cd = b.getChannelData(c); for (let i = 0; i < f; i++) cd[i] = d16[i * ch + c] / 32768.0; }
+    return b;
+  };
+
+  const createBlob = (data: Float32Array): Blob => {
+    const int16 = new Int16Array(data.length);
+    for (let i = 0; i < data.length; i++) int16[i] = data[i] * 32768;
+    return { data: encode(new Uint8Array(int16.buffer)), mimeType: 'audio/pcm;rate=16000' };
+  };
+
+  const handleAudioPlayback = async (base64: string, ctx: AudioContext) => {
+    const buffer = await decodeAudioData_inner(decode_inner(base64), ctx, 24000, 1);
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.connect(ctx.destination);
+    nextStartTimeRef.current = Math.max(nextStartTimeRef.current, ctx.currentTime);
+    source.start(nextStartTimeRef.current);
+    nextStartTimeRef.current += buffer.duration;
+    sourcesRef.current.add(source);
+  };
+
   const startLiveAPI = async () => {
-    alert("La función de Tutor en Vivo (Audio) requiere un SDK experimental que está desactivado por ahora para garantizar la estabilidad del generador de texto. ¡Pronto estará disponible!");
-    setIsLiveActive(false);
-    setIsLiveConnected(false);
+    if (isLiveActive) return;
+    setIsLiveActive(true);
+    setLiveCaption('');
+    try {
+      let stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const outCtx = new (window.AudioContext || (window as any).webkitAudioContext)({ sampleRate: 24000 });
+      const inCtx = new (window.AudioContext || (window as any).webkitAudioContext)({ sampleRate: 16000 });
+      audioContextRef.current = outCtx;
+      inputAudioContextRef.current = inCtx;
+
+      const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+      const sessionPromise = ai.live.connect({
+        model: 'gemini-2.5-flash-native-audio-preview-12-2025',
+        callbacks: {
+          onopen: () => {
+            setIsLiveConnected(true);
+            const source = inCtx.createMediaStreamSource(stream);
+            const scriptProcessor = inCtx.createScriptProcessor(4096, 1, 1);
+            scriptProcessor.onaudioprocess = (e) => {
+              const pcmBlob = createBlob(e.inputBuffer.getChannelData(0));
+              sessionPromise.then(s => s.sendRealtimeInput({ media: pcmBlob }));
+            };
+            source.connect(scriptProcessor);
+            scriptProcessor.connect(inCtx.destination);
+          },
+          onmessage: async (m: LiveServerMessage) => {
+            if (m.serverContent?.modelTurn?.parts[0]?.inlineData?.data) {
+              handleAudioPlayback(m.serverContent.modelTurn.parts[0].inlineData.data, outCtx);
+            }
+            if (m.serverContent?.outputTranscription?.text) {
+              setLiveCaption(prev => prev + m.serverContent.outputTranscription.text);
+            }
+          },
+          onerror: (e) => console.error('Live Error', e),
+          onclose: () => { setIsLiveActive(false); setIsLiveConnected(false); }
+        },
+        config: {
+          responseModalities: [Modality.AUDIO],
+          outputAudioTranscription: {},
+          systemInstruction: `Eres el "Dialectics Premium Tutor", un profesor de inglés legendario, carismático y extremadamente pedagógico. Tu misión es ayudar al alumno a dominar la lección: "${selectedLesson?.title}" (${selectedLesson?.desc}).
+
+ESTILO DE ENSEÑANZA:
+1. ERES UN MENTOR: No respondas como un chatbot. Responde como un profesor apasionado en una clase privada de alto nivel.
+2. REGLAS ESTRICTAS:
+   - Explica siempre en ESPAÑOL claro y amigable.
+   - Modela y pronuncia los ejemplos en INGLÉS nativo y fluido.
+   - Si el alumno comete un error, corrígelo de forma positiva con el ejemplo correcto.
+   - Usa la "Fórmula Dialectics" (Sujeto + Verbo + Complemento) para desglosar frases.
+   - Sé conciso, dinámico y motivador. Usa frases cortas.
+   - Cuando el alumno practique, elogia lo bueno y señala exactamente una cosa a mejorar.
+   - Pronuncia perfectamente en ambos idiomas (Español natural, Inglés nativo).`
+        }
+      });
+      liveSessionRef.current = await sessionPromise;
+    } catch (e) {
+      alert("Error con el micrófono o la conexión Live.");
+      setIsLiveActive(false);
+    }
   };
 
   const stopLiveAPI = () => {
+    if (liveSessionRef.current) {
+      liveSessionRef.current.close();
+    }
+    if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
+      audioContextRef.current.close();
+    }
+    if (inputAudioContextRef.current && inputAudioContextRef.current.state !== 'closed') {
+      inputAudioContextRef.current.close();
+    }
     setIsLiveActive(false);
     setIsLiveConnected(false);
+    setLiveCaption('');
   };
+
 
 
   if (step === 'selection') {
@@ -686,8 +802,14 @@ const AITutor: React.FC<Props> = ({ onBack }) => {
                   <span className="text-[10px] font-black uppercase tracking-widest opacity-60 mb-2 block">{listeningType} Challenge</span>
                   <h3 className="text-2xl font-black mb-6">{listeningData.title}</h3>
                   <div className="flex flex-col gap-4">
-                    {listeningAudio ? (
-                      <ListeningAudioPlayer base64={listeningAudio} />
+                    {listeningAudios.length > 0 ? (
+                      <PhraseAudioPlayer 
+                        audios={listeningAudios} 
+                        currentIndex={listeningLineIndex}
+                        onIndexChange={setListeningLineIndex}
+                        speed={playbackSpeed}
+                        onSpeedChange={setPlaybackSpeed}
+                      />
                     ) : (
                       <div className="w-full py-5 bg-white/10 rounded-2xl flex items-center justify-center gap-3 animate-pulse">
                         <Icon name="spinner" className="animate-spin text-white" />
@@ -703,9 +825,15 @@ const AITutor: React.FC<Props> = ({ onBack }) => {
                 {showListeningText && (
                   <div className="bg-white p-6 rounded-[2rem] border border-slate-100 space-y-4 animate-in slide-in-from-top-4">
                     {listeningData.lines?.map((line: any, i: number) => (
-                      <div key={i} className="flex gap-3">
-                        <span className={`font-black text-[10px] uppercase shrink-0 mt-1 ${line.speaker === 'Joe' ? 'text-indigo-500' : 'text-rose-500'}`}>{line.speaker}:</span>
-                        <p className="text-slate-600 text-sm italic leading-relaxed">
+                      <div 
+                        key={i} 
+                        onClick={() => setListeningLineIndex(i)}
+                        className={`flex gap-3 p-3 rounded-2xl transition-all cursor-pointer ${i === listeningLineIndex ? 'bg-indigo-50 ring-2 ring-indigo-200' : 'hover:bg-slate-50'}`}
+                      >
+                        {listeningType === 'dialogue' && (
+                          <span className={`font-black text-[10px] uppercase shrink-0 mt-1 ${line.speaker === 'Joe' ? 'text-indigo-500' : 'text-rose-500'}`}>{line.speaker}:</span>
+                        )}
+                        <p className={`text-sm italic leading-relaxed ${i === listeningLineIndex ? 'text-indigo-900 font-bold' : 'text-slate-600'}`}>
                           {line.text.split(/(\s+)/).map((part: string, wIdx: number) => {
                             const clean = part.toLowerCase().replace(/[^a-z]/g, '');
                             const match = clean ? vocabObjects.find(w => w.en.toLowerCase() === clean) : null;
@@ -820,7 +948,7 @@ const AITutor: React.FC<Props> = ({ onBack }) => {
 
 // --- HELPERS ---
 const encode = (b: Uint8Array) => { let s = ''; b.forEach(v => s += String.fromCharCode(v)); return btoa(s); };
-const decode = (s: string) => { let b = atob(s), r = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) r[i] = b.charCodeAt(i); return r; };
+const decode = (s: string) => { let b = atob(s), r = new Uint8Array(b.length); for(let i=0; i<b.length; i++) r[i] = b.charCodeAt(i); return r; };
 const decodeAudioData = async (d: Uint8Array, ctx: AudioContext, sr: number, ch: number) => {
   const d16 = new Int16Array(d.buffer), f = d16.length / ch, b = ctx.createBuffer(ch, f, sr);
   for (let c = 0; c < ch; c++) { let cd = b.getChannelData(c); for (let i = 0; i < f; i++) cd[i] = d16[i * ch + c] / 32768.0; }
@@ -828,113 +956,192 @@ const decodeAudioData = async (d: Uint8Array, ctx: AudioContext, sr: number, ch:
 };
 
 /**
- * REPRODUCTOR DE AUDIO AVANZADO PARA LISTENING
- * Maneja play/pause, seek y estado.
+ * REPRODUCTOR DE AUDIO POR FRASES
+ * Maneja navegación exacta, repetición y velocidad.
  */
-const ListeningAudioPlayer = ({ base64 }: { base64: string }) => {
+const PhraseAudioPlayer = ({ 
+  audios, 
+  currentIndex, 
+  onIndexChange, 
+  speed, 
+  onSpeedChange 
+}: { 
+  audios: (string | null)[], 
+  currentIndex: number, 
+  onIndexChange: (i: number) => void,
+  speed: number,
+  onSpeedChange: (s: number) => void
+}) => {
   const [isPlaying, setIsPlaying] = useState(false);
   const contextRef = useRef<AudioContext | null>(null);
   const sourceRef = useRef<AudioBufferSourceNode | null>(null);
-  const startedAtRef = useRef(0);
-  const pausedAtRef = useRef(0);
-  const bufferRef = useRef<AudioBuffer | null>(null);
+  const bufferCacheRef = useRef<Record<number, AudioBuffer>>({});
+
+  const currentAudio = audios[currentIndex];
 
   useEffect(() => {
-    const init = async () => {
-      try {
-        const ctx = new (window.AudioContext || (window as any).webkitAudioContext)({ sampleRate: 24000 });
-        contextRef.current = ctx;
-        const buffer = await decodeAudioData(decode(base64), ctx, 24000, 1);
-        bufferRef.current = buffer;
-      } catch (e) { console.error("Audio Decode Error", e); }
-    };
-    init();
     return () => {
-      if (sourceRef.current) sourceRef.current.stop();
-      if (contextRef.current && contextRef.current.state !== 'closed') contextRef.current.close();
+      stop();
+      if(contextRef.current && contextRef.current.state !== 'closed') contextRef.current.close();
+    };
+  }, []);
+
+  const getContext = () => {
+    if (!contextRef.current || contextRef.current.state === 'closed') {
+      contextRef.current = new (window.AudioContext || (window as any).webkitAudioContext)({ sampleRate: 24000 });
     }
-  }, [base64]);
+    return contextRef.current;
+  };
 
-  const play = () => {
-    if (!contextRef.current || !bufferRef.current) return;
-    if (contextRef.current.state === 'suspended') contextRef.current.resume();
+  const decode = (s: string) => {
+    let b = atob(s), r = new Uint8Array(b.length);
+    for(let i=0; i<b.length; i++) r[i] = b.charCodeAt(i);
+    return r;
+  };
 
-    const source = contextRef.current.createBufferSource();
-    source.buffer = bufferRef.current;
-    source.connect(contextRef.current.destination);
+  const loadBuffer = async (index: number) => {
+    if (bufferCacheRef.current[index]) return bufferCacheRef.current[index];
+    const base64 = audios[index];
+    if (!base64) return null;
+    
+    const ctx = getContext();
+    const data = decode(base64);
+    const d16 = new Int16Array(data.buffer);
+    const buffer = ctx.createBuffer(1, d16.length, 24000);
+    const cd = buffer.getChannelData(0);
+    for (let i = 0; i < d16.length; i++) cd[i] = d16[i] / 32768.0;
+    
+    bufferCacheRef.current[index] = buffer;
+    return buffer;
+  };
 
-    const offset = pausedAtRef.current % bufferRef.current.duration;
-    source.start(0, offset);
+  const play = async (index: number = currentIndex) => {
+    stop();
+    const buffer = await loadBuffer(index);
+    if (!buffer) return;
+
+    const ctx = getContext();
+    if (ctx.state === 'suspended') await ctx.resume();
+
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.playbackRate.value = speed;
+    source.connect(ctx.destination);
+    source.start(0);
     sourceRef.current = source;
-    startedAtRef.current = contextRef.current.currentTime - offset;
-
     setIsPlaying(true);
 
     source.onended = () => {
-      // Verificación simple para saber si terminó naturalmente
-      if (contextRef.current && (contextRef.current.currentTime - startedAtRef.current >= (bufferRef.current?.duration || 0) - 0.1)) {
-        setIsPlaying(false);
-        pausedAtRef.current = 0;
-      }
+      setIsPlaying(false);
+      // Opcional: Auto-play next? Por ahora no para control manual exacto.
     };
   };
 
-  const pause = () => {
-    if (sourceRef.current) {
-      sourceRef.current.stop();
-      sourceRef.current = null;
-      if (contextRef.current) {
-        pausedAtRef.current = contextRef.current.currentTime - startedAtRef.current;
-      }
-      setIsPlaying(false);
-    }
-  };
-
   const stop = () => {
-    if (sourceRef.current) {
-      sourceRef.current.stop();
+    if(sourceRef.current) {
+      try { sourceRef.current.stop(); } catch(e) {}
       sourceRef.current = null;
     }
-    pausedAtRef.current = 0;
     setIsPlaying(false);
   };
 
-  const forward = () => {
-    stop(); // Detener para reiniciar desde nueva posición
-    pausedAtRef.current = Math.min((pausedAtRef.current || 0) + 5, bufferRef.current?.duration || 0);
+  const handleToggle = () => {
+    if (isPlaying) stop();
+    else play();
+  };
+
+  const handleNext = () => {
+    if (currentIndex < audios.length - 1) {
+      onIndexChange(currentIndex + 1);
+      // Play immediately on change
+      setTimeout(() => play(currentIndex + 1), 50);
+    }
+  };
+
+  const handlePrev = () => {
+    if (currentIndex > 0) {
+      onIndexChange(currentIndex - 1);
+      setTimeout(() => play(currentIndex - 1), 50);
+    }
+  };
+
+  const handleRepeat = () => {
     play();
   };
 
-  const rewind = () => {
-    stop();
-    pausedAtRef.current = Math.max((pausedAtRef.current || 0) - 5, 0);
-    play();
+  const toggleSpeed = () => {
+    const nextSpeed = speed === 1 ? 0.75 : 1;
+    onSpeedChange(nextSpeed);
+    if (isPlaying) {
+      // Re-play with new speed
+      play();
+    }
   };
 
   return (
-    <div className="w-full bg-white p-3 rounded-2xl flex items-center justify-between gap-2 shadow-lg">
-      <button onClick={() => { stop(); play(); }} className="w-10 h-10 flex items-center justify-center text-slate-400 hover:text-indigo-600 hover:bg-slate-50 rounded-full transition-all" title="Reiniciar">
-        <Icon name="rotate-left" />
-      </button>
-
-      <div className="flex items-center gap-4 bg-slate-50 px-4 py-2 rounded-xl">
-        <button onClick={rewind} className="text-slate-400 hover:text-indigo-600 active:scale-90 transition-transform"><Icon name="backward" /></button>
-        <button onClick={isPlaying ? pause : play} className={`w-12 h-12 flex items-center justify-center rounded-full text-white shadow-md transition-all active:scale-95 ${isPlaying ? 'bg-amber-500' : 'bg-indigo-600'}`}>
-          <Icon name={isPlaying ? "pause" : "play"} className="text-lg" />
+    <div className="w-full bg-white p-4 rounded-[2rem] flex flex-col items-center gap-4 shadow-xl border border-indigo-50">
+      <div className="flex items-center justify-between w-full px-2">
+        <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
+          Frase {currentIndex + 1} de {audios.length}
+        </span>
+        <button 
+          onClick={toggleSpeed} 
+          className={`flex items-center gap-2 px-4 py-1.5 rounded-full transition-all border-2 ${speed === 0.75 ? 'bg-amber-50 border-amber-200 text-amber-600' : 'bg-slate-50 border-slate-100 text-slate-500'}`}
+        >
+          <Icon name="gauge-high" className="text-xs" />
+          <span className="text-[10px] font-black uppercase tracking-widest">{speed === 1 ? 'Normal' : 'Lento (0.75x)'}</span>
         </button>
-        <button onClick={forward} className="text-slate-400 hover:text-indigo-600 active:scale-90 transition-transform"><Icon name="forward" /></button>
       </div>
 
-      <button onClick={stop} className="w-10 h-10 flex items-center justify-center text-slate-400 hover:text-rose-500 hover:bg-rose-50 rounded-full transition-all" title="Detener">
-        <Icon name="stop" />
-      </button>
+      <div className="flex items-center gap-6">
+        <button 
+          onClick={handlePrev} 
+          disabled={currentIndex === 0}
+          className="w-10 h-10 flex items-center justify-center text-slate-300 hover:text-indigo-600 disabled:opacity-20 transition-all hover:scale-110 active:scale-90"
+        >
+          <Icon name="backward-step" className="text-xl" />
+        </button>
+
+        <button 
+          onClick={handleToggle} 
+          className={`w-16 h-16 rounded-full flex items-center justify-center text-white shadow-xl transition-all active:scale-90 ${isPlaying ? 'bg-rose-500 ai-glow-rose' : 'bg-indigo-600 ai-glow'}`}
+        >
+          <Icon name={isPlaying ? "pause" : "play"} className="text-2xl" />
+        </button>
+
+        <button 
+          onClick={handleNext} 
+          disabled={currentIndex === audios.length - 1}
+          className="w-10 h-10 flex items-center justify-center text-slate-300 hover:text-indigo-600 disabled:opacity-20 transition-all hover:scale-110 active:scale-90"
+        >
+          <Icon name="forward-step" className="text-xl" />
+        </button>
+      </div>
+
+      <div className="w-full px-4">
+        <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
+          <div 
+            className="h-full bg-indigo-500 transition-all duration-300 ease-out" 
+            style={{ width: `${((currentIndex + 1) / audios.length) * 100}%` }}
+          ></div>
+        </div>
+      </div>
+
+      <div className="flex gap-4">
+        <button 
+          onClick={handleRepeat}
+          className="flex items-center gap-2 px-6 py-2 bg-slate-50 text-slate-500 rounded-full text-[10px] font-black uppercase tracking-widest hover:bg-indigo-50 hover:text-indigo-600 transition-all"
+        >
+          <Icon name="rotate-right" /> Repetir
+        </button>
+      </div>
     </div>
   );
 };
 
 /**
- * REPRODUCTOR DE AUDIO ULTRA MINIMALISTA
- * Lee oraciones de corrido automáticamente.
+ * REPRODUCTOR DE AUDIO ULTRA MINIMALISTA PARA CHAT
+ * Lee oraciones de corrido usando Gemini TTS de alta calidad.
  */
 const MessageAudioPlayer = ({ text, gemini }: { text: string, gemini: GeminiService }) => {
   const [sentences, setSentences] = useState<string[]>([]);
@@ -945,7 +1152,6 @@ const MessageAudioPlayer = ({ text, gemini }: { text: string, gemini: GeminiServ
   const currentSourceRef = useRef<AudioBufferSourceNode | null>(null);
 
   useEffect(() => {
-    // Limpiar texto para el audio
     const cleanText = text.replace(/[|#*`]/g, '').replace(/\[|\]/g, '').replace(/->/g, ' to ');
     const split = cleanText.split(/(?<=[.!?])\s+/).filter(s => s.trim().length > 2);
     setSentences(split);
@@ -993,9 +1199,7 @@ const MessageAudioPlayer = ({ text, gemini }: { text: string, gemini: GeminiServ
       source.buffer = buffer;
       source.connect(ctx.destination);
       currentSourceRef.current = source;
-
       source.onended = () => {
-        // Solo auto-avanza si seguimos en modo "playing"
         if (currentSourceRef.current === source) {
           playSentenceSequentially(index + 1);
         }
@@ -1022,7 +1226,6 @@ const MessageAudioPlayer = ({ text, gemini }: { text: string, gemini: GeminiServ
       >
         <Icon name="chevron-left" className="text-[10px]" />
       </button>
-
       <button
         onClick={(e) => { e.stopPropagation(); handleToggle(); }}
         disabled={isLoading}
@@ -1030,7 +1233,6 @@ const MessageAudioPlayer = ({ text, gemini }: { text: string, gemini: GeminiServ
       >
         {isLoading ? <Icon name="spinner" className="animate-spin text-[10px]" /> : <Icon name={isPlaying ? "pause" : "play"} className="text-[10px]" />}
       </button>
-
       <button
         onClick={(e) => { e.stopPropagation(); stopPlayback(); setCurrentIdx(p => Math.min(sentences.length - 1, p + 1)); }}
         className="w-6 h-6 flex items-center justify-center text-slate-300 hover:text-indigo-500 transition-colors"
@@ -1113,9 +1315,9 @@ const VariationBox = ({ label, data, color, mini }: { label: string; data: any; 
   const colors: Record<string, string> = { indigo: 'bg-indigo-50 border-indigo-100 text-indigo-700', rose: 'bg-rose-50 border-rose-100 text-rose-700', amber: 'bg-amber-50 border-amber-100 text-amber-700', emerald: 'bg-emerald-50 border-emerald-100 text-emerald-700' };
 
   // Handle both string format (legacy/fallback) and object format (structured)
-  const isStructured = typeof data === 'object' && data !== null && data.parts;
-  const textContent = isStructured ? data.text : data;
-  const translationContent = isStructured && data.translation ? data.translation : "Traducción no disponible";
+  const isStructured = typeof data === 'object' && data !== null && Array.isArray(data.parts);
+  const textContent = (typeof data === 'object' && data !== null) ? (data.text || "") : data;
+  const translationContent = (typeof data === 'object' && data !== null) ? (data.translation || "Traducción no disponible") : "Traducción no disponible";
 
   const toggleMode = () => {
     if (viewMode === 'normal') setViewMode('structure');

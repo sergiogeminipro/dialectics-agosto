@@ -7,10 +7,12 @@ import ModuleApp from './components/ModuleApp';
 import AITutor from './components/AITutor';
 import UserHub from './components/UserHub';
 import AuthScreen from './components/AuthScreen';
+import PricingScreen from './components/PricingScreen';
 import AIStatusIndicator from './components/AIStatusIndicator';
+import ErrorBoundary from './components/ErrorBoundary';
 
 const AppContent: React.FC = () => {
-  const { user, loading } = useAuth();
+  const { user, loading, subscription } = useAuth();
   const [view, setView] = useState<GlobalViewState>('selector');
   const [currentModuleId, setCurrentModuleId] = useState<string | null>(null);
 
@@ -43,7 +45,14 @@ const AppContent: React.FC = () => {
     return <AuthScreen />;
   }
 
-  // Authenticated → show main app
+  // Authenticated but no active subscription → show pricing
+  const isSubscriber = subscription && (subscription.status === 'active' || subscription.status === 'trialing' || subscription.tier !== 'none');
+  
+  if (!isSubscriber && user.uid !== 'guest-dev-user') {
+    return <PricingScreen />;
+  }
+
+  // Authenticated & Paid → show main app
   return (
     <div className="min-h-screen bg-slate-50">
       {view === 'selector' && (
@@ -71,10 +80,12 @@ const AppContent: React.FC = () => {
 
 const App: React.FC = () => {
   return (
-    <AuthProvider>
-      <AIStatusIndicator />
-      <AppContent />
-    </AuthProvider>
+    <ErrorBoundary>
+      <AuthProvider>
+        <AIStatusIndicator />
+        <AppContent />
+      </AuthProvider>
+    </ErrorBoundary>
   );
 };
 

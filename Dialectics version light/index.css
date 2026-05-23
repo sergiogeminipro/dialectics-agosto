@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+body { 
+  background-color: #f8fafc;
+  color: #0f172a;
+}
+
+.hide-scrollbar::-webkit-scrollbar { display: none; }
+.hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+
+/* Estilos para el texto de la historia */
+.word-unit { 
+  display: inline-flex; 
+  flex-direction: column; 
+  align-items: center; 
+  vertical-align: top; 
+  margin: 0 0.1rem;
+  min-width: 1ch;
+  line-height: 1.1;
+}
+.word-text {
+  font-weight: 500;
+  color: #334155;
+  font-size: 1.15rem;
+}
+.word-pron { 
+  font-size: 0.65rem; 
+  color: #6366f1; 
+  font-family: 'Plus Jakarta Sans', sans-serif; 
+  margin-top: 2px;
+  height: 0.9rem;
+  opacity: 0.7;
+  font-weight: 700;
+}
+.word-divider {
+  width: 80%;
+  height: 1px;
+  background-color: #f1f5f9;
+  margin: 1px 0;
+}
+.sentence-active {
+  background-color: rgba(99, 102, 241, 0.06);
+  border-radius: 6px;
+}

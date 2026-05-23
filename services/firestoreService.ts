@@ -8,9 +8,7 @@ import {
     deleteDoc
 } from 'firebase/firestore';
 import { db } from './firebaseConfig';
-import { UserStats, Word, Story, SRSItem, AppSettings, AIChatMessage, AIListeningExercise } from '../types';
-
-
+import { UserStats, Word, Story, SRSItem, AppSettings, AIChatMessage, AIListeningExercise, UserSubscription } from '../types';
 
 // ─── User Profile ─────────────────────────────────────────────
 export const saveUserProfile = async (uid: string, data: { email: string; displayName?: string }) => {
@@ -32,6 +30,10 @@ export const initializeNewUser = async (uid: string, email: string, displayName?
             email,
             displayName: displayName || email.split('@')[0], // Default name if null
             createdAt: Date.now(),
+            subscription: {
+                tier: 'none',
+                status: 'inactive'
+            },
             progress: {
                 level: 1,
                 xp: 0,
@@ -40,6 +42,22 @@ export const initializeNewUser = async (uid: string, email: string, displayName?
             }
         });
     }
+};
+
+// ─── Subscription Management ──────────────────────────────────
+export const getUserSubscription = async (uid: string): Promise<UserSubscription | null> => {
+    const snap = await getDoc(doc(db, 'users', uid));
+    if (snap.exists()) {
+        return snap.data().subscription as UserSubscription;
+    }
+    return null;
+};
+
+export const updateUserSubscription = async (uid: string, subscription: Partial<UserSubscription>) => {
+    await updateDoc(doc(db, 'users', uid), {
+        subscription: subscription,
+        updatedAt: Date.now()
+    });
 };
 
 // ─── User Stats ───────────────────────────────────────────────

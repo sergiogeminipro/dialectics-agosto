@@ -1,16 +1,20 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { onAuthChange, loginWithEmail, loginWithGoogle, registerWithEmail, logout as firebaseLogout, User } from '../services/authService';
-import { saveUserProfile, migrateLocalStorageToFirestore, initializeNewUser } from '../services/firestoreService';
+import { saveUserProfile, migrateLocalStorageToFirestore, initializeNewUser, getUserSubscription } from '../services/firestoreService';
+import { UserSubscription } from '../types';
 
 interface AuthContextType {
     user: User | null;
+    subscription: UserSubscription | null;
     loading: boolean;
     error: string | null;
     login: (email: string, password: string) => Promise<void>;
     register: (email: string, password: string, name?: string) => Promise<void>;
     googleLogin: () => Promise<void>;
     logout: () => Promise<void>;
+    guestLogin: () => void;
     clearError: () => void;
+    refreshSubscription: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -23,26 +27,43 @@ export const useAuth = () => {
 
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
     const [user, setUser] = useState<User | null>(null);
+    const [subscription, setSubscription] = useState<UserSubscription | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+
+    const refreshSubscription = async () => {
+        if (user) {
+            const sub = await getUserSubscription(user.uid);
+            setSubscription(sub);
+        }
+    };
 
     useEffect(() => {
         const unsubscribe = onAuthChange(async (firebaseUser) => {
             setUser(firebaseUser);
             if (firebaseUser) {
-                // Initialize user if not exists
-                await initializeNewUser(
-                    firebaseUser.uid,
-                    firebaseUser.email || '',
-                    firebaseUser.displayName || undefined
-                );
+                try {
+                    // Initialize user if not exists
+                    await initializeNewUser(
+                        firebaseUser.uid,
+                        firebaseUser.email || '',
+                        firebaseUser.displayName || undefined
+                    ).catch(e => console.error("Error in initializeNewUser:", e));
 
-                // Save profile & try migration on every login
-                await saveUserProfile(firebaseUser.uid, {
-                    email: firebaseUser.email || '',
-                    displayName: firebaseUser.displayName || undefined
-                });
-                await migrateLocalStorageToFirestore(firebaseUser.uid);
+                    // Fetch subscription
+                    const sub = await getUserSubscription(firebaseUser.uid);
+                    setSubscription(sub);
+
+                    // Save profile & try migration on every login
+                    await saveUserProfile(firebaseUser.uid, {
+                        email: firebaseUser.email || '',
+                        displayName: firebaseUser.displayName || undefined
+                    }).catch(e => console.error("Error in saveUserProfile:", e));
+                    
+                    await migrateLocalStorageToFirestore(firebaseUser.uid).catch(e => console.error("Error in migration:", e));
+                } catch (e) {
+                    console.error("Critical error during user initialization:", e);
+                }
             }
             setLoading(false);
         });
@@ -60,16 +81,22 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             'auth/too-many-requests': 'Demasiados intentos. Espera un momento',
             'auth/popup-closed-by-user': 'Se cerró la ventana de inicio de sesión',
             'auth/network-request-failed': 'Error de conexión. Revisa tu internet',
+            'auth/operation-not-allowed': 'Esta operación no está permitida. Contacta a soporte',
+            'auth/unauthorized-domain': 'Este dominio no está autorizado para autenticación',
+            'auth/app-not-authorized': 'La aplicación no está autorizada (posible error de App Check)',
         };
-        return map[code] || 'Error de autenticación. Intenta de nuevo';
+        return map[code] || `Error de autenticación (${code}). Intenta de nuevo`;
     };
 
     const login = async (email: string, password: string) => {
         try {
             setError(null);
+            console.log("Attempting login for:", email);
             await loginWithEmail(email, password);
         } catch (e: any) {
-            console.error("Firebase Login Error:", e);
+            console.error("Firebase Login Detailed Error:", e);
+            console.error("Error Code:", e.code);
+            console.error("Error Message:", e.message);
             setError(translateError(e.code));
             throw e;
         }
@@ -88,31 +115,38 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     const googleLogin = async () => {
         try {
             setError(null);
+            console.log("Attempting Google login...");
             await loginWithGoogle();
         } catch (e: any) {
+            console.error("Firebase Google Login Detailed Error:", e);
             setError(translateError(e.code));
             throw e;
         }
     };
 
-    const logoutUser = async () => {
-        try {
-            await firebaseLogout();
-        } catch (e: any) {
-            setError(translateError(e.code));
-        }
+    const guestLogin = () => {
+        setError(null);
+        setUser({
+            uid: 'guest-dev-user',
+            email: 'guest@example.com',
+            displayName: 'Invitado (Modo Desarrollador)',
+        } as User);
+        setLoading(false);
     };
 
     return (
         <AuthContext.Provider value={{
             user,
+            subscription,
             loading,
             error,
             login,
             register,
             googleLogin,
-            logout: logoutUser,
-            clearError: () => setError(null)
+            logout: firebaseLogout,
+            guestLogin,
+            clearError: () => setError(null),
+            refreshSubscription
         }}>
             {children}
         </AuthContext.Provider>

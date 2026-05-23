@@ -1,0 +1,91 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: /users/{userId}/stats/main
+    // Document ID: main
+    // Fields:
+    //   - xp: number (required) - Total experience points.
+    //   - level: number (required) - Current level.
+    //   - wordsLearned: number (required) - Total words learned.
+    //   - lessonsCompleted: number (required) - Total lessons completed.
+    //   - streak: number (required) - Current daily streak.
+    //   - lastVisit: number (required) - Timestamp of last visit.
+    //   - dailyWordsGoal: number (optional) - Daily goal for words learned.
+    //   - dailyLessonsGoal: number (optional) - Daily goal for lessons completed.
+    //   - history: map (optional) - Daily activity history indexed by date string (YYYY-MM-DD).
+    //
+    // Collection: /users/{userId}/lessons/{lessonId}
+    // Document ID: lessonId
+    // Fields:
+    //   - uid: string (required) - User ID.
+    //   - topic: string (required) - Lesson topic.
+    //   - timestamp: number (required) - When the lesson was completed.
+    //   - score: number (optional) - Score achieved.
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function isValidUserStats(data) {
+      return hasRequiredFields(['xp', 'level', 'wordsLearned', 'lessonsCompleted', 'streak', 'lastVisit']) &&
+             data.xp is number &&
+             data.level is number &&
+             data.wordsLearned is number &&
+             data.lessonsCompleted is number &&
+             data.streak is number &&
+             data.lastVisit is number;
+    }
+
+    function isValidUserLesson(data) {
+      return hasRequiredFields(['uid', 'topic', 'timestamp']) &&
+             data.uid is string &&
+             data.topic is string &&
+             data.timestamp is number;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      match /stats/main {
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidUserStats(request.resource.data);
+      }
+
+      match /lessons/{lessonId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidUserLesson(request.resource.data) && request.resource.data.uid == userId;
+        allow update, delete: if false; // Lessons are immutable
+      }
+    }
+
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

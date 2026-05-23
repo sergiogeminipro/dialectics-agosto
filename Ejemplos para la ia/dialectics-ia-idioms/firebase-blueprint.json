@@ -1,0 +1,46 @@
+{
+  "entities": {
+    "UserStats": {
+      "title": "User Stats",
+      "description": "Statistics and progress for a specific user.",
+      "type": "object",
+      "properties": {
+        "xp": { "type": "number", "description": "Total experience points." },
+        "level": { "type": "number", "description": "Current level." },
+        "wordsLearned": { "type": "number", "description": "Total words learned." },
+        "lessonsCompleted": { "type": "number", "description": "Total lessons completed." },
+        "streak": { "type": "number", "description": "Current daily streak." },
+        "lastVisit": { "type": "number", "description": "Timestamp of last visit." },
+        "dailyWordsGoal": { "type": "number", "description": "Daily goal for words learned." },
+        "dailyLessonsGoal": { "type": "number", "description": "Daily goal for lessons completed." },
+        "history": {
+          "type": "object",
+          "description": "Daily activity history indexed by date string (YYYY-MM-DD)."
+        }
+      },
+      "required": ["xp", "level", "wordsLearned", "lessonsCompleted", "streak", "lastVisit"]
+    },
+    "UserLesson": {
+      "title": "User Lesson",
+      "description": "A lesson completed by a user.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "User ID." },
+        "topic": { "type": "string", "description": "Lesson topic." },
+        "timestamp": { "type": "number", "description": "When the lesson was completed." },
+        "score": { "type": "number", "description": "Score achieved." }
+      },
+      "required": ["uid", "topic", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/stats/main": {
+      "schema": "UserStats",
+      "description": "Main statistics for a user."
+    },
+    "/users/{userId}/lessons/{lessonId}": {
+      "schema": "UserLesson",
+      "description": "History of lessons for a user."
+    }
+  }
+}
