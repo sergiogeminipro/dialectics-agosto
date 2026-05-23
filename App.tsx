@@ -53,26 +53,103 @@ const AppContent: React.FC = () => {
   }
 
   // Authenticated & Paid → show main app
+  const showNav = view === 'selector' || view === 'global_tutor' || view === 'user_hub';
+
   return (
     <div className="min-h-screen bg-slate-50">
-      {view === 'selector' && (
-        <ModuleSelector
-          onSelect={onSelectModule}
-          onOpenTutor={() => setView('global_tutor')}
-          onOpenUserHub={() => setView('user_hub')}
-        />
-      )}
+      <div className={showNav ? "pb-32" : ""}>
+        {view === 'selector' && (
+          <ModuleSelector
+            onSelect={onSelectModule}
+            onOpenTutor={() => setView('global_tutor')}
+            onOpenUserHub={() => setView('user_hub')}
+          />
+        )}
 
-      {view === 'module' && currentModuleId && (
-        <ModuleApp moduleId={currentModuleId} onExit={onExit} />
-      )}
+        {view === 'module' && currentModuleId && (
+          <ModuleApp moduleId={currentModuleId} onExit={onExit} />
+        )}
 
-      {view === 'global_tutor' && (
-        <AITutor onBack={onExit} />
-      )}
+        {view === 'global_tutor' && (
+          <AITutor onBack={onExit} />
+        )}
 
-      {view === 'user_hub' && (
-        <UserHub onBack={onExit} />
+        {view === 'user_hub' && (
+          <UserHub onBack={onExit} />
+        )}
+      </div>
+
+      {showNav && (
+        <nav className="fixed bottom-0 left-0 right-0 z-50 px-6 pb-8 pt-4 bg-gradient-to-t from-slate-50 via-slate-50/95 to-transparent max-w-md mx-auto">
+          <div className="bg-white/90 backdrop-blur-2xl border border-slate-100 rounded-full px-6 py-3 flex justify-between items-center shadow-2xl shadow-indigo-200/30">
+            <button
+              onClick={() => setView('selector')}
+              className={`flex flex-col items-center gap-1 transition-colors ${
+                view === 'selector' ? 'text-indigo-600' : 'text-slate-400'
+              }`}
+            >
+              <span 
+                className="material-symbols-outlined text-2xl" 
+                style={{ fontVariationSettings: view === 'selector' ? "'FILL' 1" : "'FILL' 0" }}
+              >
+                home
+              </span>
+              <span className="text-[9px] font-bold uppercase tracking-tight">Inicio</span>
+            </button>
+
+            <button
+              onClick={() => setView('global_tutor')}
+              className={`flex flex-col items-center gap-1 transition-colors ${
+                view === 'global_tutor' ? 'text-indigo-600' : 'text-slate-400'
+              }`}
+            >
+              <span 
+                className="material-symbols-outlined text-2xl" 
+                style={{ fontVariationSettings: view === 'global_tutor' ? "'FILL' 1" : "'FILL' 0" }}
+              >
+                smart_toy
+              </span>
+              <span className="text-[9px] font-bold uppercase tracking-tight">Tutor</span>
+            </button>
+
+            <div className="relative -top-8">
+              <button 
+                onClick={() => {
+                  if (currentModuleId) setView('module');
+                  else setView('selector');
+                }}
+                className="size-16 bg-indigo-600 rounded-full flex items-center justify-center shadow-xl shadow-indigo-300 border-4 border-white text-white active:scale-95 transition-transform"
+              >
+                <span className="material-symbols-outlined text-3xl">school</span>
+              </button>
+            </div>
+
+            <button
+              onClick={() => {
+                alert("El Ranking estará disponible en la próxima actualización de versión.");
+              }}
+              className="flex flex-col items-center gap-1 text-slate-400"
+            >
+              <span className="material-symbols-outlined text-2xl">leaderboard</span>
+              <span className="text-[9px] font-bold uppercase tracking-tight">Ranking</span>
+            </button>
+
+            <button
+              onClick={() => setView('user_hub')}
+              className={`flex flex-col items-center gap-1 transition-colors ${
+                view === 'user_hub' ? 'text-indigo-600' : 'text-slate-400'
+              }`}
+            >
+              <span 
+                className="material-symbols-outlined text-2xl" 
+                style={{ fontVariationSettings: view === 'user_hub' ? "'FILL' 1" : "'FILL' 0" }}
+              >
+                person
+              </span>
+              <span className="text-[9px] font-bold uppercase tracking-tight">Perfil</span>
+            </button>
+          </div>
+        </nav>
       )}
     </div>
   );
