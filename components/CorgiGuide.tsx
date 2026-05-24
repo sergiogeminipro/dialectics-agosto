@@ -6,19 +6,23 @@ interface Props {
   currentView: GlobalViewState;
   moduleId?: string | null;
 }
-
 const CORGI_SPRITES = {
   wink: "/IMG-20260120-WA0013.jpg",
   happy: "/IMG-20260120-WA0015.jpg",
   surprised: "/IMG-20260120-WA0020.jpg",
   sad: "/IMG-20260120-WA0023.jpg",
-  smart: "/IMG-20260120-WA0027.jpg", // Cambridge Professor Corgi (Crown + Bowtie + Glasses)
+  smart: "/IMG-20260120-WA0027.jpg",
   thinking: "/IMG-20260120-WA0030.jpg",
   inLove: "/IMG-20260120-WA0040.jpg",
   sleepy: "/IMG-20260120-WA0045.jpg",
   studying: "/IMG-20260120-WA0050.jpg",
   proud: "/IMG-20260120-WA0056.jpg",
-  logo: "/logo.jpg"
+  logo: "/logo.jpg",
+  posePointing: "/corgi_pose_pointing.png",
+  poseExplaining: "/corgi_pose_explaining.png",
+  poseThinking: "/corgi_pose_thinking.png",
+  poseCelebrating: "/corgi_pose_celebrating.png",
+  poseGreeting: "/corgi_pose_greeting.png"
 };
 
 interface TourStep {
@@ -27,84 +31,83 @@ interface TourStep {
   sprite: string;
 }
 
-// Pasos de guía interactiva para cada pantalla
 const TOUR_STEPS: Record<GlobalViewState, TourStep[]> = {
   selector: [
     {
       targetId: "tour-tutor-btn",
-      text: "¡Hola! Soy Corgi 🎓, tu profesor de Cambridge. Este es mi Tutor Maestro IA, púlsalo cuando quieras hablar o chatear en inglés en tiempo real.",
-      sprite: CORGI_SPRITES.smart
+      text: "¡Hello there! Soy Corgi 🎓, tu tutor personal de Cambridge. He diseñado este Tutor Maestro IA para que puedas charlar conmigo en inglés en tiempo real. ¡No tengas pena, estoy aquí para guiarte paso a paso! 🇬🇧",
+      sprite: CORGI_SPRITES.poseGreeting
     },
     {
       targetId: "tour-modules-list",
-      text: "Aquí tienes los Diccionarios Base de vocabulario clasificados por nivel. Te recomiendo empezar desde el Módulo 1.",
-      sprite: CORGI_SPRITES.studying
+      text: "¡Mira por aquí! 🐾 Estos son tus Diccionarios Base. Están organizados con mucho cariño de principiante a experto. Te sugiero que iniciemos en el Módulo 1 para calentar motores.",
+      sprite: CORGI_SPRITES.posePointing
     },
     {
       targetId: "tour-custom-list",
-      text: "En esta sección puedes crear tus propios Módulos Personalizados e importar palabras desde un Excel, texto o URL.",
-      sprite: CORGI_SPRITES.wink
+      text: "¿Tienes tu propio vocabulario? ¡Fabuloso! En esta sección puedes crear tus Listas Personalizadas e incluso importar palabras automáticamente desde cualquier texto, URL o Excel. ¡Es tu espacio!",
+      sprite: CORGI_SPRITES.poseExplaining
     },
     {
       targetId: "tour-backup-card",
-      text: "Y por último, guarda tu progreso y racha local descargando un Snapshot Backup. ¡Es muy útil para resguardar tus datos!",
-      sprite: CORGI_SPRITES.happy
+      text: "¡Un consejo de amigo! 💾 Usa el Snapshot Backup para descargar una copia de seguridad de tu racha y progreso. Así nunca perderás tus logros si estudias desde otro dispositivo.",
+      sprite: CORGI_SPRITES.poseCelebrating
     }
   ],
   module: [
     {
       targetId: "tour-objectives-grid",
-      text: "El vocabulario del módulo está dividido en Objetivos de 25 palabras para que estudies de forma dosificada y sin estrés.",
-      sprite: CORGI_SPRITES.studying
+      text: "¡Excelente elección! 🎯 He dividido este módulo en cómodos Objetivos de 25 palabras. Así podrás avanzar sin presiones ni estrés, disfrutando el camino todos los días.",
+      sprite: CORGI_SPRITES.poseExplaining
     },
     {
       targetId: "tour-repaso-btn",
-      text: "Usa el Repaso General con flashcards interactivas para memorizar el significado y la pronunciación de las palabras.",
-      sprite: CORGI_SPRITES.wink
+      text: "¡Esta es la clave de todo! ⚡ El Repaso General usa un sistema inteligente de repetición espaciada. Te mostraré las palabras justo antes de que las vayas a olvidar para fijarlas en tu memoria.",
+      sprite: CORGI_SPRITES.posePointing
     },
     {
       targetId: "tour-especial-btn",
-      text: "El Repaso Especial te permite repasar únicamente las palabras marcadas como difíciles o de escucha para enfocarte en tus dudas.",
-      sprite: CORGI_SPRITES.surprised
+      text: "¿Alguna palabra se te resiste? ¡No te preocupes! El Repaso Especial está diseñado para enfocarnos únicamente en tus palabras difíciles o las que necesitas practicar al oído.",
+      sprite: CORGI_SPRITES.poseThinking
     },
     {
       targetId: "tour-stories-btn",
-      text: "¡Lee e imita Historias contextuales generadas con Inteligencia Artificial que integran el vocabulario que estudias!",
-      sprite: CORGI_SPRITES.proud
+      text: "¡La parte más divertida! 📖 Aquí generaremos Historias Cortas con IA que usan exactamente las palabras que estás aprendiendo hoy. ¡Léelas e imita mi pronunciación!",
+      sprite: CORGI_SPRITES.poseCelebrating
     }
   ],
   global_tutor: [
     {
       targetId: "tour-dialog-btn",
-      text: "Pulsa el botón de Iniciar Diálogo para iniciar una llamada de voz interactiva en inglés conmigo. ¡Imita mi acento británico! 🇬🇧",
-      sprite: CORGI_SPRITES.smart
+      text: "¡Es hora de hablar! 🗣️ Pulsa Iniciar Diálogo para que charlemos por voz. Analizaré tu pronunciación de forma amigable y te ayudaré a sonar súper natural.",
+      sprite: CORGI_SPRITES.poseGreeting
     },
     {
       targetId: "tour-suggestions",
-      text: "Si no sabes qué decir, pulsa alguna de estas sugerencias rápidas para pedirme reglas gramaticales o ejemplos prácticos.",
-      sprite: CORGI_SPRITES.thinking
+      text: "¿Te quedaste sin palabras? ¡Tranquilo! 💡 He preparado estas Sugerencias Rápidas con temas divertidos o dudas de gramática para romper el hielo en cualquier momento.",
+      sprite: CORGI_SPRITES.poseThinking
     }
   ],
   user_hub: [
     {
       targetId: "tour-xp-card",
-      text: "Aquí puedes ver tu Nivel y los XP acumulados. Cada lección terminada te dará puntos de experiencia.",
-      sprite: CORGI_SPRITES.proud
+      text: "¡Tu esfuerzo da frutos! 📈 Aquí puedes ver tu Nivel Actual y la experiencia (XP) que has acumulado estudiando. ¡Cada lección te hace más fuerte!",
+      sprite: CORGI_SPRITES.poseCelebrating
     },
     {
       targetId: "tour-streak-card",
-      text: "¡Esta es tu racha de días activos! Estudia al menos unas palabras cada día para mantener encendido tu fuego. 🔥",
-      sprite: CORGI_SPRITES.happy
+      text: "¡Mantén encendido ese fuego! 🔥 Tu Racha de Estudio muestra cuántos días seguidos has practicado. Solo necesitas repasar un poco al día para mantenerla.",
+      sprite: CORGI_SPRITES.posePointing
     },
     {
       targetId: "tour-calendar",
-      text: "En el Calendario de Actividad verás de forma gráfica tus días de estudio de las últimas 4 semanas.",
-      sprite: CORGI_SPRITES.wink
+      text: "¡Tu constancia es hermosa! 📅 Este Calendario de Actividad registra tus días de práctica de las últimas semanas. ¡Verlo lleno de color te motivará un montón!",
+      sprite: CORGI_SPRITES.poseExplaining
     },
     {
       targetId: "tour-goals",
-      text: "Configura tus metas de palabras diarias para adaptar el ritmo de aprendizaje a tu rutina.",
-      sprite: CORGI_SPRITES.smart
+      text: "¡Tú marcas el ritmo! ⚙️ Modifica tus Metas Diarias de palabras nuevas o lecciones para adaptar el aprendizaje a tu rutina y horario de la forma más cómoda.",
+      sprite: CORGI_SPRITES.poseThinking
     }
   ]
 };
