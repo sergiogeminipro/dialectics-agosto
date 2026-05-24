@@ -210,7 +210,7 @@ const FlashcardSession: React.FC<Props> = ({
         <div className="relative w-28 h-28 rounded-full bg-white p-1 flex items-center justify-center border-2 border-amber-300 glow-gold-neon scale-up-reactive mb-4 mt-6">
           <div className="absolute -inset-1 rounded-full bg-gradient-to-tr from-amber-500 via-yellow-300 to-amber-500 opacity-60 blur-xs z-[-1]"></div>
           <div className="w-full h-full rounded-full overflow-hidden border border-amber-100 flex items-center justify-center">
-            <img src="/IMG-20260120-WA0056.jpg" alt="Proud Corgi" className="w-full h-full object-cover scale-[1.08]" />
+            <img src="/webp_320/objetivo_alcanzado.webp" alt="Proud Corgi" className="w-full h-full object-contain p-1 bg-white" />
           </div>
         </div>
 

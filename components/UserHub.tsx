@@ -89,9 +89,21 @@ const UserHub: React.FC<Props> = ({ onBack }) => {
             {/* USER LEVEL CARD */}
             <div id="tour-xp-card" className="bg-white rounded-[2.5rem] p-6 shadow-sm border border-slate-100 flex items-center gap-5">
                <div className="relative shrink-0">
-                  <div className="w-20 h-20 ai-gradient rounded-3xl flex flex-col items-center justify-center text-white shadow-xl ai-glow">
-                     <span className="text-[10px] font-black uppercase opacity-60">Lvl</span>
-                     <span className="text-3xl font-black">{stats.level}</span>
+                  <div className="w-20 h-20 bg-indigo-50 border border-indigo-100 rounded-3xl flex flex-col items-center justify-center overflow-hidden shadow-inner select-none relative">
+                     <img 
+                        src={
+                          stats.level === 1 ? '/corgi_beginner.png' :
+                          stats.level === 2 ? '/corgi_intermediate.png' :
+                          stats.level === 3 ? '/corgi_advanced.png' :
+                          stats.level === 4 ? '/corgi_upper_advanced.png' :
+                          '/corgi_expert.png'
+                        } 
+                        alt="User Level Corgi" 
+                        className="w-full h-full object-cover" 
+                     />
+                     <div className="absolute top-1 left-1 px-1.5 py-0.5 bg-indigo-600/90 text-white rounded-md text-[8px] font-black uppercase">
+                        LVL {stats.level}
+                     </div>
                   </div>
                   <div className="absolute -bottom-1 -right-1 w-8 h-8 bg-orange-500 text-white rounded-xl border-4 border-white flex items-center justify-center shadow-lg">
                      <Icon name="fire" className="text-[10px]" />
@@ -153,14 +165,14 @@ const UserHub: React.FC<Props> = ({ onBack }) => {
             <div className="grid grid-cols-2 gap-4">
                <div className="bg-white p-6 rounded-[2rem] shadow-sm border border-slate-100 text-center relative overflow-hidden group hover:scale-[1.02] transition-transform duration-300">
                   <div className="w-12 h-12 rounded-xl flex items-center justify-center mx-auto mb-3 overflow-hidden select-none bg-slate-50">
-                     <img src="/IMG-20260120-WA0056.jpg" alt="Proud Corgi" className="w-full h-full object-cover mix-blend-multiply filter drop-shadow-[0_2px_4px_rgba(0,0,0,0.1)]" />
+                     <img src="/stickers_app/corgi_corgi_cerebro_repeticion_espaciada.png" alt="Proud Corgi" className="w-full h-full object-contain filter drop-shadow-[0_2px_4px_rgba(0,0,0,0.1)]" />
                   </div>
                   <span className="block text-2xl font-black text-slate-800">{stats.wordsLearned}</span>
                   <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Palabras Aprendidas</span>
                </div>
                <div className="bg-white p-6 rounded-[2rem] shadow-sm border border-slate-100 text-center relative overflow-hidden group hover:scale-[1.02] transition-transform duration-300">
                   <div className="w-12 h-12 rounded-xl flex items-center justify-center mx-auto mb-3 overflow-hidden select-none bg-slate-50">
-                     <img src="/IMG-20260120-WA0050.jpg" alt="Studying Corgi" className="w-full h-full object-cover mix-blend-multiply filter drop-shadow-[0_2px_4px_rgba(0,0,0,0.1)]" />
+                     <img src="/stickers_app/corgi_corgi_gamificacion_podio_trofeo_monedas.png" alt="Studying Corgi" className="w-full h-full object-contain filter drop-shadow-[0_2px_4px_rgba(0,0,0,0.1)]" />
                   </div>
                   <span className="block text-2xl font-black text-slate-800">{stats.lessonsCompleted}</span>
                   <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Lecciones Totales</span>
@@ -212,26 +224,34 @@ const UserHub: React.FC<Props> = ({ onBack }) => {
    );
 };
 
-const GoalEditor = ({ icon, label, current, goal, color, onUpdate }: any) => (
-   <div className="bg-white p-5 rounded-[2.5rem] shadow-sm border border-slate-100">
-      <div className="flex items-center justify-between mb-4">
-         <div className="flex items-center gap-3">
-            <div className={`w-9 h-9 ${color} text-white rounded-xl flex items-center justify-center text-xs shadow-lg shadow-indigo-100`}><Icon name={icon} /></div>
-            <div className="text-left">
-               <h5 className="text-xs font-black text-slate-800 leading-none">{label}</h5>
-               <p className="text-[10px] text-slate-400 font-bold mt-1.5">{current} / {goal} completadas hoy</p>
+const GoalEditor = ({ icon, label, current, goal, color, onUpdate }: any) => {
+   const stickerUrl = icon === 'book' 
+     ? '/stickers_app/corgi_corgi_libro_metodo_mil_palabras.png' 
+     : '/stickers_app/corgi_corgi_inteligencia_artificial_tablet_auriculares.png';
+
+   return (
+      <div className="bg-white p-5 rounded-[2.5rem] shadow-sm border border-slate-100">
+         <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-3">
+               <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-slate-50 border border-slate-100 overflow-hidden shadow-inner shrink-0 select-none">
+                  <img src={stickerUrl} alt={label} className="w-full h-full object-contain" />
+               </div>
+               <div className="text-left">
+                  <h5 className="text-xs font-black text-slate-800 leading-none">{label}</h5>
+                  <p className="text-[10px] text-slate-400 font-bold mt-1.5">{current} / {goal} completadas hoy</p>
+               </div>
+            </div>
+            <div className="flex items-center bg-slate-50 rounded-xl p-1 gap-1 border border-slate-100">
+               <button onClick={() => onUpdate(goal - 1)} className="w-7 h-7 flex items-center justify-center text-slate-400 hover:text-slate-600 transition-colors"><Icon name="minus" className="text-[10px]" /></button>
+               <span className="w-6 text-center text-xs font-black text-slate-700">{goal}</span>
+               <button onClick={() => onUpdate(goal + 1)} className="w-7 h-7 flex items-center justify-center text-slate-400 hover:text-slate-600 transition-colors"><Icon name="plus" className="text-[10px]" /></button>
             </div>
          </div>
-         <div className="flex items-center bg-slate-50 rounded-xl p-1 gap-1 border border-slate-100">
-            <button onClick={() => onUpdate(goal - 1)} className="w-7 h-7 flex items-center justify-center text-slate-400 hover:text-slate-600 transition-colors"><Icon name="minus" className="text-[10px]" /></button>
-            <span className="w-6 text-center text-xs font-black text-slate-700">{goal}</span>
-            <button onClick={() => onUpdate(goal + 1)} className="w-7 h-7 flex items-center justify-center text-slate-400 hover:text-slate-600 transition-colors"><Icon name="plus" className="text-[10px]" /></button>
+         <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
+            <div className={`h-full ${color} transition-all duration-700`} style={{ width: `${Math.min(100, (current / goal) * 100)}%` }}></div>
          </div>
       </div>
-      <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
-         <div className={`h-full ${color} transition-all duration-700`} style={{ width: `${Math.min(100, (current / goal) * 100)}%` }}></div>
-      </div>
-   </div>
-);
+   );
+};
 
 export default UserHub;

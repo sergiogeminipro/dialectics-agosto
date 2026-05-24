@@ -509,7 +509,7 @@ const MODULE_IMAGES: Record<string, string> = {
 
 const ModuleButton = ({ mod, onSelect }: any) => {
   const isCustom = mod.id.includes('custom');
-  const imgUrl = MODULE_IMAGES[mod.id] || "/IMG-20260120-WA0013.jpg";
+  const imgUrl = MODULE_IMAGES[mod.id] || "/stickers_app/corgi_corgi_musica_personalizacion_vocabulario.png";
   
   let textColor = "text-white";
   let numColor = "text-white bg-black/10";

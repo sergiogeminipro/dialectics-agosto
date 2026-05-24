@@ -235,7 +235,18 @@ const ModuleApp: React.FC<Props> = ({ moduleId, onExit }) => {
     }
   };
 
-  if (loading) return <div className="h-screen flex items-center justify-center font-bold text-indigo-600 animate-pulse">Cargando Módulo...</div>;
+  if (loading) {
+    return (
+      <div className="h-screen flex flex-col items-center justify-center bg-slate-50">
+        <div className="text-center">
+          <div className="w-28 h-28 rounded-[2rem] overflow-hidden mx-auto mb-4 shadow-xl border border-indigo-100 bg-white flex items-center justify-center select-none animate-pulse">
+            <img src="/webp_320/cargando_asistente.webp" alt="Loading Module" className="w-full h-full object-cover" />
+          </div>
+          <p className="text-[10px] font-black text-indigo-500 uppercase tracking-widest animate-pulse">Cargando Módulo...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-md mx-auto min-h-screen bg-white shadow-2xl flex flex-col relative border-x border-slate-100 overflow-hidden">

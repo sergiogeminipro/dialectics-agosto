@@ -127,7 +127,21 @@ const WritingExercises: React.FC<Props> = ({ words, srsData, onUpdateSRS, onBack
         </div>
         <div className="w-full space-y-4">
           <input ref={inputRef} type="text" value={input} onChange={e => setInput(e.target.value)} disabled={feedback !== null} onKeyDown={e => e.key === 'Enter' && (feedback ? nextWord() : checkAnswer())} placeholder={type === 'en_to_es' ? "Traducción..." : "Escribe en inglés..."} className={`w-full p-5 text-center text-xl font-bold rounded-3xl border-2 transition-all outline-none ${feedback === 'correct' ? 'border-emerald-500 bg-emerald-50 text-emerald-700' : feedback === 'incorrect' ? 'border-rose-500 bg-rose-50 text-rose-700' : 'border-slate-100 bg-white focus:border-indigo-400'}`} />
-          {feedback && (<div className={`p-4 rounded-2xl text-center animate-in zoom-in ${feedback === 'correct' ? 'text-emerald-600' : 'text-rose-600'}`}><p className="font-black text-sm uppercase tracking-widest mb-1">{feedback === 'correct' ? '¡Excelente!' : 'Respuesta Correcta:'}</p><p className="text-2xl font-black">{type === 'en_to_es' ? current.es : current.en}</p></div>)}
+          {feedback && (
+            <div className={`p-4 rounded-2xl text-center animate-in zoom-in ${feedback === 'correct' ? 'text-emerald-600' : 'text-rose-600'} flex flex-col items-center gap-3`}>
+              <div className="w-20 h-20 overflow-hidden rounded-2xl border border-slate-100 shadow-sm bg-white p-1 select-none">
+                <img 
+                  src={feedback === 'correct' ? "/webp_320/respuesta_correcta.webp" : "/webp_320/dificil_pero_puedes.webp"} 
+                  alt="Feedback Corgi" 
+                  className="w-full h-full object-contain" 
+                />
+              </div>
+              <div>
+                <p className="font-black text-sm uppercase tracking-widest mb-1">{feedback === 'correct' ? '¡Excelente!' : 'Respuesta Correcta:'}</p>
+                <p className="text-2xl font-black">{type === 'en_to_es' ? current.es : current.en}</p>
+              </div>
+            </div>
+          )}
         </div>
       </div>
       <div className="p-6 pb-12"><button onClick={feedback ? nextWord : checkAnswer} className={`w-full py-5 rounded-[2rem] font-black shadow-xl transition-all active:scale-95 ${feedback === 'correct' ? 'bg-emerald-600 text-white' : feedback === 'incorrect' ? 'bg-slate-800 text-white' : 'bg-indigo-600 text-white'}`}>{feedback ? 'Siguiente' : 'Comprobar'}</button></div>

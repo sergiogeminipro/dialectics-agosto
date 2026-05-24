@@ -72,7 +72,12 @@ const AIGenerator: React.FC<Props> = ({ words, srsData, onBack }) => {
        </div>
        <div className="flex-1 p-6 flex flex-col items-center justify-center">
           {loading ? (
-            <div className="text-center"><div className="w-16 h-16 ai-gradient rounded-full flex items-center justify-center text-white mb-4 mx-auto animate-pulse ai-glow"><Icon name="sparkles" className="text-2xl" /></div><p className="text-slate-500 font-bold">Invocando Inteligencia Artificial...</p></div>
+            <div className="text-center">
+              <div className="w-28 h-28 rounded-[2rem] overflow-hidden mx-auto mb-4 shadow-xl border border-indigo-100 bg-white flex items-center justify-center select-none">
+                <img src="/webp_320/pensando.webp" alt="AI Thinking" className="w-full h-full object-cover" />
+              </div>
+              <p className="text-slate-500 font-bold">Invocando Inteligencia Artificial...</p>
+            </div>
           ) : current ? (
             <div className="w-full space-y-6 animate-in zoom-in">
               <div className="bg-indigo-600 text-white p-6 rounded-3xl shadow-xl ai-glow"><span className="text-[10px] font-black uppercase tracking-widest opacity-60">Tiempo Gramatical: {current.tense}</span><h3 className="text-2xl font-black mt-2 leading-tight">{current.base}</h3></div>

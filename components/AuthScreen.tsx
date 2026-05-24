@@ -45,7 +45,7 @@ const AuthScreen: React.FC = () => {
             {/* Logo / Branding */}
             <div className="text-center mb-10 animate-in fade-in duration-700">
                 <div className="w-24 h-24 rounded-[1.8rem] overflow-hidden mx-auto mb-5 shadow-xl border border-indigo-100 bg-white flex items-center justify-center">
-                    <img src="/logo.jpg" alt="Dialectics Logo" className="w-full h-full object-cover" />
+                    <img src="/corgi_head_avatar.png" alt="Dialectics Logo" className="w-full h-full object-cover" />
                 </div>
                 <h1 className="text-2xl font-black text-slate-800 tracking-tight">Dialectics IA Idioms</h1>
                 <p className="text-slate-400 text-xs font-bold uppercase tracking-[0.2em] mt-2">Tu plataforma de inglés con IA</p>

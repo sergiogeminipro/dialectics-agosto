@@ -53,11 +53,11 @@ const AppContent: React.FC = () => {
   if (loading) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-        <div className="text-center animate-pulse">
-          <div className="w-24 h-24 rounded-[1.8rem] overflow-hidden mx-auto mb-4 shadow-xl border border-indigo-500/20 bg-indigo-50/50 flex items-center justify-center select-none shadow-inner">
-            <img src="/corgi_head_avatar.png" alt="Dialectics Logo" className="w-full h-full object-cover" />
+        <div className="text-center">
+          <div className="w-28 h-28 rounded-[2rem] overflow-hidden mx-auto mb-4 shadow-xl border border-indigo-100 bg-white flex items-center justify-center select-none">
+            <img src="/webp_320/cargando_asistente.webp" alt="Loading Dialectics" className="w-full h-full object-cover" />
           </div>
-          <p className="text-xs font-black text-slate-400 uppercase tracking-widest">Cargando...</p>
+          <p className="text-[10px] font-black text-indigo-500 uppercase tracking-widest animate-pulse">Cargando...</p>
         </div>
       </div>
     );

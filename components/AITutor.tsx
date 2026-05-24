@@ -642,14 +642,11 @@ ESTILO DE ENSEÑANZA:
 
       <div className="flex-1 overflow-y-auto hide-scrollbar">
         {isLoading && (
-          <div className="h-full flex flex-col items-center justify-center p-10 text-center animate-pulse">
-            <div className="w-24 h-24 rounded-[1.8rem] overflow-hidden mx-auto mb-4 shadow-xl border border-indigo-100 bg-white flex items-center justify-center relative">
-              <img src="/logo.jpg" alt="Loading" className="w-full h-full object-cover" />
-              <div className="absolute inset-0 bg-black/10 flex items-center justify-center">
-                <span className="material-symbols-outlined text-white text-3xl animate-spin">sync</span>
-              </div>
+          <div className="h-full flex flex-col items-center justify-center p-10 text-center">
+            <div className="w-28 h-28 rounded-[2rem] overflow-hidden mx-auto mb-4 shadow-xl border border-indigo-100 bg-white flex items-center justify-center select-none">
+              <img src="/webp_320/cargando_asistente.webp" alt="Loading" className="w-full h-full object-cover" />
             </div>
-            <h4 className="font-black text-slate-800 uppercase tracking-widest text-xs">Preparando Laboratorio...</h4>
+            <h4 className="font-black text-slate-800 uppercase tracking-widest text-[10px] animate-pulse">Preparando Laboratorio...</h4>
           </div>
         )}
 
@@ -762,7 +759,13 @@ ESTILO DE ENSEÑANZA:
               <span className="text-[10px] font-black uppercase tracking-widest">{showCaptions ? 'CC ON' : 'CC OFF'}</span>
             </button>
 
-            <div className={`w-40 h-40 ai-gradient rounded-[3rem] flex items-center justify-center text-white text-5xl shadow-2xl ai-glow transition-all duration-700 ${isLiveActive ? 'animate-pulse scale-110 ring-8 ring-indigo-500/20' : ''}`}><Icon name={isLiveConnected ? "waveform" : "microphone"} /></div>
+            <div className={`w-40 h-40 bg-white border border-indigo-100 rounded-[3rem] flex items-center justify-center shadow-2xl transition-all duration-700 overflow-hidden relative ${isLiveActive ? 'scale-110 ring-8 ring-indigo-500/20' : ''}`}>
+              <img 
+                src={isLiveActive ? "/webp_320/llamada_tutor.webp" : "/stickers_app/corgi_corgi_tutor_ia_chat_microfono.png"} 
+                alt="Tutor Corgi" 
+                className="w-full h-full object-contain p-2" 
+              />
+            </div>
             <div className="text-center relative z-10">
               <h3 className="text-2xl font-black text-slate-900">{isLiveConnected ? "Maestro en Vivo" : "Clase de Pronunciación"}</h3>
               <p className="text-slate-400 text-[10px] font-black uppercase tracking-[0.2em] mt-2">Lección: {selectedLesson?.title}</p>
@@ -786,7 +789,9 @@ ESTILO DE ENSEÑANZA:
           <div className="p-6 space-y-8">
             {!listeningData ? (
               <div className="space-y-6 pt-10 text-center animate-in fade-in">
-                <div className="w-20 h-20 bg-white rounded-3xl flex items-center justify-center text-indigo-600 text-3xl mx-auto mb-4 shadow-xl"><Icon name="headphones" /></div>
+                <div className="w-24 h-24 bg-white rounded-[2rem] flex items-center justify-center mx-auto mb-4 shadow-xl overflow-hidden border border-indigo-50 p-1">
+                  <img src="/stickers_app/corgi_corgi_headset_inmersion_narradora.png" alt="Listening Corgi" className="w-full h-full object-contain" />
+                </div>
                 <h3 className="text-xl font-black text-slate-800">Comprensión Auditiva IA</h3>
                 <p className="text-slate-500 text-xs font-bold">Ejercicio basado en: <span className="text-indigo-600">{selectedLesson?.title}</span></p>
                 <div className="bg-white p-6 rounded-[2rem] shadow-sm border border-slate-100 space-y-4">
@@ -899,7 +904,7 @@ ESTILO DE ENSEÑANZA:
           <div className="p-4 border-b flex justify-between items-center bg-slate-50">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-full border border-indigo-100 overflow-hidden bg-white flex items-center justify-center">
-                <img src="/logo.jpg" alt="Tutor Avatar" className="w-full h-full object-cover" />
+                <img src="/corgi_head_avatar.png" alt="Tutor Avatar" className="w-full h-full object-cover" />
               </div>
               <div>
                 <h4 className="font-black text-slate-800 text-sm">Tutor Personal IA</h4>

@@ -8,11 +8,11 @@ interface Props {
 }
 
 const CORGI_SPRITES = {
-  posePointing:    "/corgi_pose_pointing.png",
-  poseExplaining:  "/corgi_pose_explaining.png",
-  poseThinking:    "/corgi_pose_thinking.png",
-  poseCelebrating: "/corgi_pose_celebrating.png",
-  poseGreeting:    "/corgi_pose_greeting.png",
+  posePointing:    "/webp_320/profesor_explicando.webp",
+  poseExplaining:  "/webp_320/profesor_explicando.webp",
+  poseThinking:    "/webp_320/pensando.webp",
+  poseCelebrating: "/webp_320/objetivo_alcanzado.webp",
+  poseGreeting:    "/webp_320/saludo_tutor.webp",
 };
 
 interface TourStep {

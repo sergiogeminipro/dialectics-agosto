@@ -184,7 +184,7 @@ const HomeView: React.FC<Props> = ({
       {/* Header matching Dialectics Learning Path style */}
       <header className="pt-8 pb-2 text-center">
         <div className="mb-4 inline-flex items-center justify-center size-20 bg-white shadow-lg shadow-slate-200/40 rounded-full overflow-hidden border border-slate-50">
-          <img src="/logo.jpg" alt="Dialectics Logo" className="w-full h-full object-cover" />
+          <img src="/corgi_head_avatar.png" alt="Dialectics Logo" className="w-full h-full object-cover" />
         </div>
         <h1 className="text-3xl font-black tracking-tight text-slate-800 mb-1">Ruta de Aprendizaje</h1>
         <div className="flex items-center justify-center gap-1.5 mt-2">
