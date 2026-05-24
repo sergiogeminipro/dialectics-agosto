@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { GlobalViewState } from './types';
@@ -12,9 +11,13 @@ import AIStatusIndicator from './components/AIStatusIndicator';
 import ErrorBoundary from './components/ErrorBoundary';
 import IntroSplash from './components/IntroSplash';
 import CorgiGuide from './components/CorgiGuide';
+import VideoIntro from './components/VideoIntro';
 
 const AppContent: React.FC = () => {
   const { user, loading, subscription } = useAuth();
+  const [showVideoIntro, setShowVideoIntro] = useState(() => {
+    return !localStorage.getItem('hasSeenVideoIntro');
+  });
   const [showIntro, setShowIntro] = useState(true);
   const [view, setView] = useState<GlobalViewState>('selector');
   const [currentModuleId, setCurrentModuleId] = useState<string | null>(null);
@@ -29,6 +32,10 @@ const AppContent: React.FC = () => {
     setView('selector');
   };
 
+  if (showVideoIntro) {
+    return <VideoIntro onFinish={() => setShowVideoIntro(false)} />;
+  }
+
   if (showIntro) {
     return <IntroSplash onFinish={() => setShowIntro(false)} />;
   }
@@ -38,8 +45,8 @@ const AppContent: React.FC = () => {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center">
         <div className="text-center animate-pulse">
-          <div className="w-24 h-24 rounded-[1.8rem] overflow-hidden mx-auto mb-4 shadow-xl border border-indigo-100 bg-white flex items-center justify-center">
-            <img src="/logo.jpg" alt="Dialectics Logo" className="w-full h-full object-cover" />
+          <div className="w-24 h-24 rounded-[1.8rem] overflow-hidden mx-auto mb-4 shadow-xl border border-indigo-500/20 bg-indigo-50/50 flex items-center justify-center select-none shadow-inner">
+            <img src="/corgi_head_avatar.png" alt="Dialectics Logo" className="w-full h-full object-cover" />
           </div>
           <p className="text-xs font-black text-slate-400 uppercase tracking-widest">Cargando...</p>
         </div>
