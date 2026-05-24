@@ -12,12 +12,14 @@ import ErrorBoundary from './components/ErrorBoundary';
 import IntroSplash from './components/IntroSplash';
 import CorgiGuide from './components/CorgiGuide';
 import VideoIntro from './components/VideoIntro';
+import LogoIntro from './components/LogoIntro';
 
 const AppContent: React.FC = () => {
   const { user, loading, subscription } = useAuth();
   const [showVideoIntro, setShowVideoIntro] = useState(() => {
     return !localStorage.getItem('hasSeenVideoIntro');
   });
+  const [showLogoIntro, setShowLogoIntro] = useState(true);
   const [showIntro, setShowIntro] = useState(true);
   const [view, setView] = useState<GlobalViewState>('selector');
   const [currentModuleId, setCurrentModuleId] = useState<string | null>(null);
@@ -32,10 +34,17 @@ const AppContent: React.FC = () => {
     setView('selector');
   };
 
+  // 1. Primera vez: Video del Proyecto Corgi (solo primera visita)
   if (showVideoIntro) {
     return <VideoIntro onFinish={() => setShowVideoIntro(false)} />;
   }
 
+  // 2. Cada sesión: Video del Logo (siempre que inicia)
+  if (showLogoIntro) {
+    return <LogoIntro onFinish={() => setShowLogoIntro(false)} />;
+  }
+
+  // 3. Splash animado del Corgi
   if (showIntro) {
     return <IntroSplash onFinish={() => setShowIntro(false)} />;
   }

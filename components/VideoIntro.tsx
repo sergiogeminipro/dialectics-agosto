@@ -5,6 +5,12 @@ interface Props {
   onFinish: () => void;
 }
 
+/**
+ * VideoIntro — Se muestra SOLO la primera vez que el usuario abre la app.
+ * Reproduce Video_Project_Dialectics_Corgi.mp4 (video del proyecto).
+ * Se puede saltar en cualquier momento.
+ * Guarda en localStorage para no mostrarse de nuevo.
+ */
 const VideoIntro: React.FC<Props> = ({ onFinish }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -57,10 +63,10 @@ const VideoIntro: React.FC<Props> = ({ onFinish }) => {
         fadeOut ? 'opacity-0' : mounted ? 'opacity-100' : 'opacity-0'
       }`}
     >
-      {/* Video Player */}
+      {/* Video Player — Video del Proyecto Corgi */}
       <video
         ref={videoRef}
-        src="/intro.mp4"
+        src="/Video_Project_Dialectics_Corgi.mp4"
         className="absolute inset-0 w-full h-full object-cover z-[1000]"
         playsInline
         onEnded={finishWithTransition}
@@ -70,10 +76,7 @@ const VideoIntro: React.FC<Props> = ({ onFinish }) => {
       {/* Gradient overlays para look premium */}
       {isPlaying && (
         <>
-          {/* Top gradient con logo */}
           <div className="absolute top-0 left-0 right-0 h-32 bg-gradient-to-b from-black/60 to-transparent z-[1001] pointer-events-none" />
-
-          {/* Bottom gradient con controles */}
           <div className="absolute bottom-0 left-0 right-0 h-40 bg-gradient-to-t from-black/80 to-transparent z-[1001] pointer-events-none" />
 
           {/* Logo superpuesto arriba */}
@@ -114,7 +117,6 @@ const VideoIntro: React.FC<Props> = ({ onFinish }) => {
           onClick={handlePlayClick}
           className="absolute inset-0 z-[1002] flex flex-col items-center justify-center gap-8 cursor-pointer select-none"
         >
-          {/* Fondo oscuro con partículas de luz */}
           <div className="absolute inset-0 bg-black/90" />
 
           {/* Halos de luz de fondo */}
@@ -124,7 +126,6 @@ const VideoIntro: React.FC<Props> = ({ onFinish }) => {
           {/* Logo grande */}
           <div className="relative z-10 flex flex-col items-center gap-4">
             <div className="relative">
-              {/* Anillo giratorio detrás del logo */}
               <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-indigo-500 via-amber-400 to-cyan-400 opacity-50 blur-sm animate-spin" style={{ animationDuration: '4s' }} />
               <img
                 src="/corgi_head_avatar.png"
@@ -132,7 +133,6 @@ const VideoIntro: React.FC<Props> = ({ onFinish }) => {
                 className="w-24 h-24 object-contain relative z-10 filter drop-shadow-[0_0_20px_rgba(99,102,241,0.6)]"
               />
             </div>
-
             <div className="text-center space-y-1">
               <h1 className="text-2xl font-black text-white tracking-wide">
                 Dialectics <span className="text-amber-400">Idioms</span>
