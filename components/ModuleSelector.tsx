@@ -338,9 +338,9 @@ const ModuleSelector: React.FC<Props> = ({ onSelect, onOpenTutor, onOpenUserHub 
         
         <button 
           onClick={isPremium ? onOpenTutor : undefined} 
-          className={`w-full ultra-rounded p-6 text-left shadow-xl shadow-indigo-200/50 group relative overflow-hidden border border-white/30 active:scale-[0.98] transition-all ${
+          className={`w-full ultra-rounded p-6 text-left shadow-xl group relative overflow-hidden border border-white/30 scale-up-reactive transition-all ${
             isPremium 
-              ? 'bg-gradient-to-br from-indigo-500 to-indigo-700 text-white' 
+              ? 'bg-gradient-to-br from-indigo-500 to-indigo-700 text-white glow-purple-neon' 
               : 'bg-slate-200 text-slate-400 cursor-not-allowed'
           }`}
         >
@@ -538,14 +538,27 @@ const ModuleButton = ({ mod, onSelect }: any) => {
     iconName = "bookmark";
   }
 
+  let glowClass = "glow-blue-neon";
+  if (mod.id === 'mod1') glowClass = "glow-blue-neon";
+  else if (mod.id === 'mod2') glowClass = "glow-gold-neon";
+  else if (mod.id === 'mod3') glowClass = "glow-purple-neon";
+  else if (mod.id === 'mod4') glowClass = "glow-gold-neon";
+  else if (mod.id === 'mod5') glowClass = "glow-purple-neon";
+  else if (isCustom) glowClass = "glow-purple-neon";
+
   return (
     <button 
       onClick={() => onSelect(mod.id)} 
-      className={`w-full h-20 ${mod.color} p-4 rounded-[1.8rem] border border-white shadow-soft-indigo flex items-center justify-between group relative overflow-hidden text-left hover:translate-y-[-2px] active:scale-[0.98] transition-all`}
+      className={`w-full h-20 ${mod.color} ${glowClass} p-4 rounded-[1.8rem] border border-white shadow-soft-indigo flex items-center justify-between group relative overflow-hidden text-left scale-up-reactive transition-all`}
     >
+      {/* Icono de fondo grande y sutil estilo Stitch */}
+      <span className="material-symbols-outlined text-white/20 text-6xl absolute -right-3 -top-2 select-none pointer-events-none">
+        {iconName}
+      </span>
+
       <div className="flex items-center gap-4 relative z-10">
-        <div className={`w-10 h-10 ${numColor} rounded-xl flex items-center justify-center text-xs font-black shadow-inner`}>
-          {isCustom ? '★' : mod.id.slice(-1)}
+        <div className={`w-10 h-10 ${numColor} rounded-xl flex items-center justify-center shadow-inner`}>
+          <span className="material-symbols-outlined text-lg font-black">{iconName}</span>
         </div>
         <div>
           <h3 className={`font-extrabold text-sm leading-tight ${textColor}`}>{mod.title}</h3>
@@ -554,7 +567,7 @@ const ModuleButton = ({ mod, onSelect }: any) => {
           </p>
         </div>
       </div>
-      <span className={`material-symbols-outlined ${textColor} opacity-30 group-hover:translate-x-1 transition-transform`}>
+      <span className={`material-symbols-outlined ${textColor} opacity-40 group-hover:translate-x-1 transition-transform relative z-10`}>
         chevron_right
       </span>
     </button>

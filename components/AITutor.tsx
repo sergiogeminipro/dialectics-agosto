@@ -777,7 +777,7 @@ ESTILO DE ENSEÑANZA:
             {isLiveActive ? (
               <button onClick={stopLiveAPI} className="px-12 py-4 bg-rose-50 text-rose-600 border border-rose-100 rounded-full font-black text-sm uppercase tracking-widest">Finalizar</button>
             ) : (
-              <button onClick={startLiveAPI} className="px-14 py-5 ai-gradient text-white rounded-[2rem] font-black shadow-2xl ai-glow active:scale-95 transition-all flex items-center gap-3 uppercase tracking-widest"><Icon name="bolt" /> Iniciar Diálogo</button>
+              <button onClick={startLiveAPI} className="px-14 py-5 ai-gradient text-white rounded-[2rem] font-black shadow-2xl glow-purple-neon scale-up-reactive transition-all flex items-center gap-3 uppercase tracking-widest"><Icon name="bolt" /> Iniciar Diálogo</button>
             )}
           </div>
         )}
@@ -912,7 +912,11 @@ ESTILO DE ENSEÑANZA:
           <div ref={chatScrollRef} className="flex-1 overflow-y-auto p-4 space-y-6 hide-scrollbar bg-slate-50/50">
             {chatMessages.map((m, i) => (
               <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'} animate-in fade-in slide-in-from-bottom-2`}>
-                <div className={`max-w-[90%] p-5 rounded-[1.8rem] shadow-sm relative ${m.role === 'user' ? 'bg-indigo-600 text-white rounded-tr-none' : 'bg-white border border-slate-100 text-slate-700 rounded-tl-none'}`}>
+                <div className={`max-w-[90%] p-5 rounded-[1.8rem] relative ${
+                  m.role === 'user' 
+                    ? 'bg-indigo-600 text-white rounded-tr-none glow-purple-neon' 
+                    : 'bg-white border border-indigo-100 text-slate-700 rounded-tl-none shadow-[0_0_15px_rgba(99,102,241,0.05)]'
+                }`}>
                   <RichTextRenderer text={m.text} isUser={m.role === 'user'} />
                   {m.role === 'tutor' && (
                     <MessageAudioPlayer text={m.text} gemini={gemini.current} />
@@ -921,7 +925,7 @@ ESTILO DE ENSEÑANZA:
               </div>
             ))}
             {isChatLoading && (
-              <div className="flex justify-start animate-pulse"><div className="bg-white p-4 rounded-2xl rounded-tl-none border border-slate-100"><div className="flex gap-1"><div className="w-1.5 h-1.5 bg-indigo-300 rounded-full"></div><div className="w-1.5 h-1.5 bg-indigo-400 rounded-full"></div><div className="w-1.5 h-1.5 bg-indigo-500 rounded-full"></div></div></div></div>
+              <div className="flex justify-start animate-pulse"><div className="bg-white p-4 rounded-2xl rounded-tl-none border border-indigo-100"><div className="flex gap-1"><div className="w-1.5 h-1.5 bg-indigo-300 rounded-full"></div><div className="w-1.5 h-1.5 bg-indigo-400 rounded-full"></div><div className="w-1.5 h-1.5 bg-indigo-500 rounded-full"></div></div></div></div>
             )}
           </div>
 
@@ -934,7 +938,7 @@ ESTILO DE ENSEÑANZA:
 
           <div className="p-4 bg-white border-t flex gap-2">
             <input value={chatInput} onChange={e => setChatInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleSendMessage()} placeholder="Pregunta algo sobre la lección..." className="flex-1 bg-slate-100 border-none rounded-2xl px-5 py-4 text-sm font-bold focus:ring-2 focus:ring-indigo-200 outline-none" />
-            <button onClick={() => handleSendMessage()} disabled={isChatLoading || !chatInput.trim()} className="w-14 h-14 bg-indigo-600 text-white rounded-2xl flex items-center justify-center shadow-lg active:scale-90 transition-transform disabled:opacity-30"><Icon name="paper-plane" /></button>
+            <button onClick={() => handleSendMessage()} disabled={isChatLoading || !chatInput.trim()} className="w-14 h-14 bg-indigo-600 text-white rounded-2xl flex items-center justify-center glow-purple-neon scale-up-reactive transition-all disabled:opacity-30"><Icon name="paper-plane" /></button>
           </div>
         </div>
       )}

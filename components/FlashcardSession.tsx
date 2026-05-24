@@ -206,11 +206,22 @@ const FlashcardSession: React.FC<Props> = ({
 
     return (
       <div className="flex flex-col h-full bg-white items-center p-6 text-center overflow-y-auto hide-scrollbar animate-in zoom-in duration-300">
-        <div className="w-24 h-24 bg-indigo-50 text-indigo-600 rounded-[2.5rem] flex items-center justify-center text-4xl mb-6 shadow-inner mt-4">
-          <Icon name="medal" />
+        {/* Contenedor del Corgi Orgulloso celebrando */}
+        <div className="relative w-28 h-28 rounded-full bg-white p-1 flex items-center justify-center border-2 border-amber-300 glow-gold-neon scale-up-reactive mb-4 mt-6">
+          <div className="absolute -inset-1 rounded-full bg-gradient-to-tr from-amber-500 via-yellow-300 to-amber-500 opacity-60 blur-xs z-[-1]"></div>
+          <div className="w-full h-full rounded-full overflow-hidden border border-amber-100 flex items-center justify-center">
+            <img src="/IMG-20260120-WA0056.jpg" alt="Proud Corgi" className="w-full h-full object-cover scale-[1.08]" />
+          </div>
         </div>
+
         <h2 className="text-3xl font-black text-slate-800">¡Sesión Terminada!</h2>
-        <p className="text-slate-500 font-bold mt-2 mb-8">Has repasado {sessionWords.length} palabras.</p>
+        <p className="text-slate-500 font-bold mt-2 mb-4">Has repasado {sessionWords.length} palabras.</p>
+
+        <div className="bg-amber-50/70 border border-amber-100 rounded-3xl p-4 max-w-sm mb-6 shadow-sm select-none">
+          <p className="text-[11px] font-bold text-amber-900/80 leading-relaxed">
+            "¡Increíble trabajo! Has completado esta sesión de vocabulario. Cada palabra que recuerdas hoy se convertirá en parte de tu fluidez natural mañana."
+          </p>
+        </div>
 
         {isSpecial ? (
           <div className="bg-slate-50 rounded-[3rem] p-6 border border-slate-100 w-full max-w-sm space-y-6 mb-8 shadow-sm flex flex-col items-center">
@@ -353,7 +364,7 @@ const FlashcardSession: React.FC<Props> = ({
           )}
 
           <div className={`w-full h-full relative transition-transform duration-500 preserve-3d ${isFlipped ? 'rotate-y-180' : ''}`}>
-            <div className="absolute inset-0 glass-card rounded-[2.5rem] shadow-2xl flex flex-col items-center justify-center p-8 backface-hidden overflow-hidden">
+            <div className={`absolute inset-0 glass-card rounded-[2.5rem] shadow-2xl flex flex-col items-center justify-center p-8 backface-hidden overflow-hidden ${isFlipped ? 'glow-gold-neon border border-amber-300' : 'glow-blue-neon border border-sky-300'}`}>
               <div className="text-8xl mb-10 pointer-events-none">
                 {currentWord.img.includes('data:') || currentWord.img.includes('http') ? (
                   <img src={currentWord.img} className="w-40 h-40 object-contain" alt={currentWord.en} />

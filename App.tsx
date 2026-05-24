@@ -10,9 +10,12 @@ import AuthScreen from './components/AuthScreen';
 import PricingScreen from './components/PricingScreen';
 import AIStatusIndicator from './components/AIStatusIndicator';
 import ErrorBoundary from './components/ErrorBoundary';
+import IntroSplash from './components/IntroSplash';
+import CorgiGuide from './components/CorgiGuide';
 
 const AppContent: React.FC = () => {
   const { user, loading, subscription } = useAuth();
+  const [showIntro, setShowIntro] = useState(true);
   const [view, setView] = useState<GlobalViewState>('selector');
   const [currentModuleId, setCurrentModuleId] = useState<string | null>(null);
 
@@ -25,6 +28,10 @@ const AppContent: React.FC = () => {
     setCurrentModuleId(null);
     setView('selector');
   };
+
+  if (showIntro) {
+    return <IntroSplash onFinish={() => setShowIntro(false)} />;
+  }
 
   // Loading spinner while Firebase checks auth
   if (loading) {
@@ -151,6 +158,9 @@ const AppContent: React.FC = () => {
           </div>
         </nav>
       )}
+
+      {/* Floating Corgi Mascot Companion */}
+      <CorgiGuide currentView={view} moduleId={currentModuleId} />
     </div>
   );
 };

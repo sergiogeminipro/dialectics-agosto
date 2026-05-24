@@ -142,28 +142,33 @@ const HomeView: React.FC<Props> = ({
             icon="refresh" title="Repaso del Grupo" desc="Tarjetas de este objetivo" 
             onClick={() => onNavigate('flashcards')} 
             bgColor="bg-[#F3F0FF]" borderColor="border-indigo-100/50" textColor="text-indigo-900" subTextColor="text-indigo-600/80" iconBgColor="bg-white" iconColor="text-indigo-600" arrowColor="text-indigo-400"
+            glowClass="glow-purple-neon"
           />
           <MenuButton 
             icon="auto_awesome" title="Repaso Especial" desc={`${groupHardCount} difíciles • ${groupListenCount} escucha`} 
             onClick={() => setSpecialModal({ type: 'review', groupId: selectedGroupId })} 
             bgColor="bg-rose-50/50" borderColor="border-rose-100/50" textColor="text-rose-950" subTextColor="text-rose-600/80" iconBgColor="bg-white" iconColor="text-rose-500" arrowColor="text-rose-400"
             badge={totalSpecial > 0 ? totalSpecial : undefined} disabled={totalSpecial === 0}
+            glowClass="glow-purple-neon"
           />
           <MenuButton 
             icon="headphones" title="Reproductor del Grupo" desc="Audio Drill de este objetivo" 
             onClick={() => onNavigate('player')} 
             bgColor="bg-[#e0f7fa]/60" borderColor="border-[#b2ebf2]/50" textColor="text-cyan-900" subTextColor="text-cyan-600/80" iconBgColor="bg-white" iconColor="text-cyan-600" arrowColor="text-cyan-400"
+            glowClass="glow-blue-neon"
           />
           <MenuButton 
             icon="ear_hearing" title="Reproductor Especial" desc="Audio Drill de listas" 
             onClick={() => setSpecialModal({ type: 'player', groupId: selectedGroupId })} 
             bgColor="bg-orange-50/50" borderColor="border-orange-100/50" textColor="text-orange-950" subTextColor="text-orange-600/80" iconBgColor="bg-white" iconColor="text-orange-500" arrowColor="text-orange-400"
             disabled={totalSpecial === 0}
+            glowClass="glow-gold-neon"
           />
           <MenuButton 
             icon="edit" title="Escritura" desc="Traducción y dictado" 
             onClick={() => onNavigate('exercises')} 
             bgColor="bg-emerald-50/50" borderColor="border-emerald-100/50" textColor="text-emerald-950" subTextColor="text-emerald-600/80" iconBgColor="bg-white" iconColor="text-emerald-500" arrowColor="text-emerald-400"
+            glowClass="glow-blue-neon"
           />
         </div>
       </div>
@@ -199,29 +204,32 @@ const HomeView: React.FC<Props> = ({
       <div className="space-y-3">
         <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Objetivos de Módulo</h3>
         <div className="grid grid-cols-2 gap-3">
-           {groups.map(g => (
-              <button 
-                key={g.id} 
-                onClick={() => onSelectGroup(g.id)} 
-                className="glass-card p-5 rounded-3xl border border-slate-100 shadow-sm text-left group hover:border-indigo-200 hover:scale-[1.01] active:scale-[0.99] transition-all relative overflow-hidden flex flex-col justify-between min-h-[120px]"
-              >
-                <div className="relative z-10 w-full">
-                  <h4 className="font-extrabold text-slate-800 text-sm tracking-tight">{g.title}</h4>
-                  <p className="text-[9px] text-slate-400 font-bold uppercase tracking-wide mt-0.5 mb-4">Palabras {g.range}</p>
-                </div>
-                <div className="relative z-10 w-full">
-                  <div className="flex items-center justify-between gap-2 mb-1.5">
-                    <span className="text-[10px] font-black text-indigo-600">{g.progress}%</span>
+           {groups.map(g => {
+              const objectiveGlow = g.id % 3 === 0 ? 'glow-blue-neon' : g.id % 3 === 1 ? 'glow-gold-neon' : 'glow-purple-neon';
+              return (
+                <button 
+                  key={g.id} 
+                  onClick={() => onSelectGroup(g.id)} 
+                  className={`glass-card p-5 rounded-3xl border border-white text-left group relative overflow-hidden flex flex-col justify-between min-h-[120px] scale-up-reactive transition-all ${objectiveGlow}`}
+                >
+                  <div className="relative z-10 w-full">
+                    <h4 className="font-extrabold text-slate-800 text-sm tracking-tight">{g.title}</h4>
+                    <p className="text-[9px] text-slate-400 font-bold uppercase tracking-wide mt-0.5 mb-4">Palabras {g.range}</p>
                   </div>
-                  <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
-                    <div className="h-full bg-indigo-500 rounded-full transition-all duration-500" style={{ width: `${g.progress}%` }}></div>
+                  <div className="relative z-10 w-full">
+                    <div className="flex items-center justify-between gap-2 mb-1.5">
+                      <span className="text-[10px] font-black text-indigo-600">{g.progress}%</span>
+                    </div>
+                    <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
+                      <div className="h-full bg-indigo-500 rounded-full transition-all duration-500" style={{ width: `${g.progress}%` }}></div>
+                    </div>
                   </div>
-                </div>
-                <div className="absolute -bottom-2 -right-2 text-indigo-50 opacity-20 group-hover:opacity-40 transition-opacity">
-                   <span className="material-symbols-outlined text-5xl">check_circle</span>
-                </div>
-              </button>
-           ))}
+                  <div className="absolute -bottom-2 -right-2 text-indigo-50 opacity-20 group-hover:opacity-40 transition-opacity">
+                     <span className="material-symbols-outlined text-5xl">check_circle</span>
+                  </div>
+                </button>
+              );
+           })}
         </div>
       </div>
 
@@ -232,28 +240,33 @@ const HomeView: React.FC<Props> = ({
             icon="refresh" title="Repaso General" desc="Todas las palabras del módulo" 
             onClick={() => { onSelectGroup(null); onNavigate('flashcards'); }} 
             bgColor="bg-[#F3F0FF]" borderColor="border-indigo-100/50" textColor="text-indigo-900" subTextColor="text-indigo-600/80" iconBgColor="bg-white" iconColor="text-indigo-600" arrowColor="text-indigo-400"
+            glowClass="glow-purple-neon"
           />
           <MenuButton 
             icon="auto_awesome" title="Repaso Especial" desc={`${hardCount} difíciles • ${listeningCount} escucha`} 
             onClick={() => setSpecialModal({ type: 'review' })} 
             bgColor="bg-rose-50/50" borderColor="border-rose-100/50" textColor="text-rose-950" subTextColor="text-rose-600/80" iconBgColor="bg-white" iconColor="text-rose-500" arrowColor="text-rose-400"
             badge={totalGlobalSpecial > 0 ? totalGlobalSpecial : undefined} disabled={totalGlobalSpecial === 0}
+            glowClass="glow-purple-neon"
           />
           <MenuButton 
             icon="headphones" title="Reproductor General" desc="Escucha todo el módulo" 
             onClick={() => onNavigate('player_all')} 
             bgColor="bg-[#e0f7fa]/60" borderColor="border-[#b2ebf2]/50" textColor="text-cyan-900" subTextColor="text-cyan-600/80" iconBgColor="bg-white" iconColor="text-cyan-600" arrowColor="text-cyan-400"
+            glowClass="glow-blue-neon"
           />
           <MenuButton 
             icon="ear_hearing" title="Reproductor Especial" desc="Elige: Difíciles o Pronunciación" 
             onClick={() => setSpecialModal({ type: 'player' })} 
             bgColor="bg-orange-50/50" borderColor="border-orange-100/50" textColor="text-orange-950" subTextColor="text-orange-600/80" iconBgColor="bg-white" iconColor="text-orange-500" arrowColor="text-orange-400"
             disabled={totalGlobalSpecial === 0}
+            glowClass="glow-gold-neon"
           />
           <MenuButton 
             icon="menu_book" title="Historias" desc="Lectura inmersiva con contexto" 
             onClick={() => onNavigate('stories')} 
             bgColor="bg-amber-50/50" borderColor="border-amber-100/50" textColor="text-amber-950" subTextColor="text-amber-600/80" iconBgColor="bg-white" iconColor="text-amber-500" arrowColor="text-amber-400"
+            glowClass="glow-gold-neon"
           />
         </div>
       </div>
@@ -274,7 +287,8 @@ const MenuButton = ({
   iconBgColor = 'bg-indigo-50', 
   arrowColor = 'text-slate-300', 
   badge, 
-  disabled 
+  disabled,
+  glowClass = ''
 }: any) => (
   <button 
     onClick={disabled ? undefined : onClick}
@@ -282,7 +296,7 @@ const MenuButton = ({
     className={`flex items-center gap-4 p-5 rounded-3xl w-full text-left transition-all relative overflow-hidden border ${
       disabled 
         ? 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed opacity-50 shadow-none' 
-        : `${bgColor} ${borderColor} hover:scale-[0.99] active:scale-[0.97] shadow-sm`
+        : `${bgColor} ${borderColor} ${glowClass} scale-up-reactive shadow-sm`
     }`}
   >
     <div className={`size-12 rounded-full flex items-center justify-center shrink-0 shadow-sm ${disabled ? 'bg-slate-200 text-slate-400' : `${iconBgColor} ${iconColor}`}`}>
