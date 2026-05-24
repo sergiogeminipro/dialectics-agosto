@@ -173,8 +173,8 @@ const UserHub: React.FC<Props> = ({ onBack }) => {
                   <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1">Cuenta</h4>
                   <div className="bg-white p-5 rounded-[2.5rem] shadow-sm border border-slate-100">
                      <div className="flex items-center gap-3 mb-4">
-                        <div className="w-10 h-10 rounded-full border border-slate-100 overflow-hidden bg-white flex items-center justify-center">
-                           <img src="/logo.jpg" alt="User Avatar" className="w-full h-full object-cover" />
+                        <div className="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center overflow-hidden select-none shrink-0 shadow-inner">
+                           <img src="/corgi_head_avatar.png" alt="User Avatar" className="w-full h-full object-cover" />
                         </div>
                         <div>
                            <p className="text-xs font-black text-slate-800">{user.displayName || 'Estudiante'}</p>

@@ -47,19 +47,20 @@ const IntroSplash: React.FC<Props> = ({ onFinish }) => {
       ></div>
 
       <div className="text-center relative z-10 flex flex-col items-center">
-        {/* Contenedor del Logo con Doble Halo Neón */}
+        {/* Contenedor del Logo de Corgi de Alta Calidad sin fondo */}
         <div 
-          className={`relative w-28 h-28 rounded-[2.2rem] bg-white p-1 flex items-center justify-center shadow-[0_0_30px_rgba(99,102,241,0.25)] border border-indigo-500/20 transition-all duration-[1000ms] ease-out-back ${
+          className={`relative w-36 h-36 flex items-center justify-center transition-all duration-[1000ms] ease-out-back ${
             mounted ? 'scale-100 rotate-0 opacity-100' : 'scale-50 rotate-[-12deg] opacity-0'
           }`}
         >
           {/* Anillos de luz dinámicos detrás */}
-          <div className="absolute -inset-1.5 rounded-[2.3rem] bg-gradient-to-tr from-indigo-500 via-amber-400 to-cyan-400 opacity-60 blur-md animate-spin-slow"></div>
-          <div className="absolute inset-0 rounded-[2.1rem] bg-white z-0"></div>
+          <div className="absolute w-32 h-32 rounded-full bg-gradient-to-tr from-indigo-500 via-amber-400 to-cyan-400 opacity-60 blur-md animate-spin-slow z-0"></div>
           
-          <div className="w-full h-full rounded-[1.8rem] overflow-hidden relative z-10">
-            <img src="/logo.jpg" alt="Dialectics Corgi" className="w-full h-full object-cover" />
-          </div>
+          <img 
+            src="/corgi_head_avatar.png" 
+            alt="Dialectics Corgi" 
+            className="w-28 h-28 object-contain relative z-10 filter drop-shadow-[0_10px_20px_rgba(99,102,241,0.35)] animate-float" 
+          />
         </div>
 
         {/* Tipografía en Movimiento Flotante y Brillo */}

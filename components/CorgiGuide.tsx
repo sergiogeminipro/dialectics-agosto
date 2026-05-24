@@ -7,17 +7,17 @@ interface Props {
   moduleId?: string | null;
 }
 const CORGI_SPRITES = {
-  wink: "/IMG-20260120-WA0013.jpg",
-  happy: "/IMG-20260120-WA0015.jpg",
-  surprised: "/IMG-20260120-WA0020.jpg",
-  sad: "/IMG-20260120-WA0023.jpg",
-  smart: "/IMG-20260120-WA0027.jpg",
-  thinking: "/IMG-20260120-WA0030.jpg",
-  inLove: "/IMG-20260120-WA0040.jpg",
-  sleepy: "/IMG-20260120-WA0045.jpg",
-  studying: "/IMG-20260120-WA0050.jpg",
-  proud: "/IMG-20260120-WA0056.jpg",
-  logo: "/logo.jpg",
+  wink: "/corgi_pose_greeting.png",
+  happy: "/corgi_pose_celebrating.png",
+  surprised: "/corgi_pose_thinking.png",
+  sad: "/corgi_pose_thinking.png",
+  smart: "/corgi_pose_explaining.png",
+  thinking: "/corgi_pose_thinking.png",
+  inLove: "/corgi_pose_greeting.png",
+  sleepy: "/corgi_pose_thinking.png",
+  studying: "/corgi_pose_pointing.png",
+  proud: "/corgi_pose_celebrating.png",
+  logo: "/corgi_head_avatar.png",
   posePointing: "/corgi_pose_pointing.png",
   poseExplaining: "/corgi_pose_explaining.png",
   poseThinking: "/corgi_pose_thinking.png",
@@ -305,7 +305,7 @@ const CorgiGuide: React.FC<Props> = ({ currentView, moduleId }) => {
             <img 
               src={activeStep.sprite} 
               alt="Cambridge Corgi" 
-              className="w-20 h-20 object-contain filter drop-shadow-[0_4px_12px_rgba(245,158,11,0.5)] mix-blend-multiply transition-transform hover:scale-110" 
+              className="w-28 h-28 object-contain filter drop-shadow-[0_8px_20px_rgba(245,158,11,0.55)] transition-transform hover:scale-110" 
             />
           </div>
         </div>
@@ -349,18 +349,18 @@ const CorgiGuide: React.FC<Props> = ({ currentView, moduleId }) => {
           </div>
         )}
 
-        {/* Corgi Button con Halo Dorado Pulsante Constante sin círculo */}
+        {/* Corgi Button con Halo Dorado Pulsante Constante sin círculo (Cabeza flotante animada) */}
         <button
           onClick={() => setIsOpen(!isOpen)}
-          className="relative pointer-events-auto cursor-pointer active:scale-90 transition-transform animate-float select-none focus:outline-none shrink-0"
+          className="relative pointer-events-auto cursor-pointer active:scale-95 transition-transform animate-float select-none focus:outline-none shrink-0"
         >
-          {/* Halo de luz suave detrás del perro */}
-          <div className="absolute inset-2 bg-gradient-to-tr from-amber-400 to-yellow-300 opacity-40 blur-md rounded-full z-[-1]"></div>
+          {/* Halo de luz suave detrás de la cabeza del perro */}
+          <div className="absolute inset-2 bg-gradient-to-tr from-amber-400 via-yellow-300 to-amber-400 opacity-50 blur-md rounded-full z-[-1]"></div>
           
           <img 
-            src={CORGI_SPRITES.smart} 
+            src="/corgi_head_avatar.png" 
             alt="Corgi Companion" 
-            className="w-20 h-20 object-contain filter drop-shadow-[0_4px_12px_rgba(245,158,11,0.5)] mix-blend-multiply transition-transform hover:scale-110" 
+            className="w-24 h-24 object-contain filter drop-shadow-[0_8px_16px_rgba(245,158,11,0.45)] transition-transform hover:scale-110" 
           />
         </button>
 
