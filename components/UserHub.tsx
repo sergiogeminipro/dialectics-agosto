@@ -151,13 +151,17 @@ const UserHub: React.FC<Props> = ({ onBack }) => {
 
             {/* LIFETIME STATS */}
             <div className="grid grid-cols-2 gap-4">
-               <div className="bg-white p-6 rounded-[2rem] shadow-sm border border-slate-100 text-center">
-                  <div className="w-10 h-10 bg-amber-50 text-amber-600 rounded-xl flex items-center justify-center mx-auto mb-3"><Icon name="medal" /></div>
+               <div className="bg-white p-6 rounded-[2rem] shadow-sm border border-slate-100 text-center relative overflow-hidden group hover:scale-[1.02] transition-transform duration-300">
+                  <div className="w-12 h-12 rounded-xl flex items-center justify-center mx-auto mb-3 overflow-hidden select-none bg-slate-50">
+                     <img src="/IMG-20260120-WA0056.jpg" alt="Proud Corgi" className="w-full h-full object-cover mix-blend-multiply filter drop-shadow-[0_2px_4px_rgba(0,0,0,0.1)]" />
+                  </div>
                   <span className="block text-2xl font-black text-slate-800">{stats.wordsLearned}</span>
                   <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Palabras Aprendidas</span>
                </div>
-               <div className="bg-white p-6 rounded-[2rem] shadow-sm border border-slate-100 text-center">
-                  <div className="w-10 h-10 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center mx-auto mb-3"><Icon name="graduation-cap" /></div>
+               <div className="bg-white p-6 rounded-[2rem] shadow-sm border border-slate-100 text-center relative overflow-hidden group hover:scale-[1.02] transition-transform duration-300">
+                  <div className="w-12 h-12 rounded-xl flex items-center justify-center mx-auto mb-3 overflow-hidden select-none bg-slate-50">
+                     <img src="/IMG-20260120-WA0050.jpg" alt="Studying Corgi" className="w-full h-full object-cover mix-blend-multiply filter drop-shadow-[0_2px_4px_rgba(0,0,0,0.1)]" />
+                  </div>
                   <span className="block text-2xl font-black text-slate-800">{stats.lessonsCompleted}</span>
                   <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Lecciones Totales</span>
                </div>

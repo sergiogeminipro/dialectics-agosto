@@ -499,8 +499,17 @@ const ModuleSelector: React.FC<Props> = ({ onSelect, onOpenTutor, onOpenUserHub 
   );
 };
 
+const MODULE_IMAGES: Record<string, string> = {
+  mod1: '/corgi_beginner.png',
+  mod2: '/corgi_intermediate.png',
+  mod3: '/corgi_advanced.png',
+  mod4: '/corgi_upper_advanced.png',
+  mod5: '/corgi_expert.png'
+};
+
 const ModuleButton = ({ mod, onSelect }: any) => {
   const isCustom = mod.id.includes('custom');
+  const imgUrl = MODULE_IMAGES[mod.id] || "/IMG-20260120-WA0013.jpg";
   
   let textColor = "text-white";
   let numColor = "text-white bg-black/10";
@@ -552,14 +561,16 @@ const ModuleButton = ({ mod, onSelect }: any) => {
       onClick={() => onSelect(mod.id)} 
       className={`w-full h-20 ${mod.color} ${glowClass} p-4 rounded-[1.8rem] border border-white shadow-soft-indigo flex items-center justify-between group relative overflow-hidden text-left scale-up-reactive transition-all`}
     >
-      {/* Icono de fondo grande y sutil estilo Stitch */}
-      <span className="material-symbols-outlined text-white/20 text-6xl absolute -right-3 -top-2 select-none pointer-events-none">
-        {iconName}
-      </span>
+      {/* Icono de fondo grande y sutil de la cara del Corgi */}
+      <img 
+        src={imgUrl} 
+        alt="" 
+        className="w-24 h-24 absolute -right-3 -bottom-3 opacity-15 select-none pointer-events-none mix-blend-multiply" 
+      />
 
       <div className="flex items-center gap-4 relative z-10">
-        <div className={`w-10 h-10 ${numColor} rounded-xl flex items-center justify-center shadow-inner`}>
-          <span className="material-symbols-outlined text-lg font-black">{iconName}</span>
+        <div className="w-12 h-12 rounded-2xl flex items-center justify-center overflow-hidden bg-white/50 border border-white/20 shadow-inner select-none shrink-0">
+          <img src={imgUrl} alt="Corgi Level Icon" className="w-full h-full object-cover mix-blend-multiply" />
         </div>
         <div>
           <h3 className={`font-extrabold text-sm leading-tight ${textColor}`}>{mod.title}</h3>

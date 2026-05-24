@@ -109,6 +109,12 @@ const TOUR_STEPS: Record<GlobalViewState, TourStep[]> = {
   ]
 };
 
+const playBark = () => {
+  const audio = new Audio('/corgi_bark.mp3');
+  audio.volume = 0.35;
+  audio.play().catch(e => console.log("Audio autoplay blocked by browser:", e));
+};
+
 const CorgiGuide: React.FC<Props> = ({ currentView, moduleId }) => {
   const [tourActive, setTourActive] = useState(false);
   const [currentStepIdx, setCurrentStepIdx] = useState(0);
@@ -132,6 +138,19 @@ const CorgiGuide: React.FC<Props> = ({ currentView, moduleId }) => {
       setIsOpen(false);
     }
   }, [currentView, moduleId]);
+
+  // Reproducir ladrido al cambiar de paso o al activar el tour
+  useEffect(() => {
+    if (tourActive && activeStep) {
+      playBark();
+    }
+  }, [currentStepIdx, tourActive]);
+
+  useEffect(() => {
+    if (isOpen) {
+      playBark();
+    }
+  }, [isOpen]);
 
   // Recalcula coordenadas del elemento objetivo para mover al Corgi suavemente
   useEffect(() => {
@@ -278,11 +297,13 @@ const CorgiGuide: React.FC<Props> = ({ currentView, moduleId }) => {
           </div>
 
           {/* Figura del Corgi interactiva (Profesor de Cambridge) */}
-          <div className="relative size-16 rounded-full bg-white p-1 border-2 border-white shadow-xl">
-            <div className="absolute -inset-1 rounded-full bg-gradient-to-tr from-amber-500 via-yellow-400 to-amber-500 opacity-70 blur-xs animate-pulse-glow-gold z-[-1]"></div>
-            <div className="w-full h-full rounded-full overflow-hidden bg-slate-50 border border-amber-100 flex items-center justify-center">
-              <img src={activeStep.sprite} alt="Cambridge Corgi" className="w-full h-full object-cover scale-[1.08]" />
-            </div>
+          <div className="relative animate-float pointer-events-auto select-none mt-2 shrink-0">
+            <div className="absolute inset-2 bg-gradient-to-tr from-amber-400 to-yellow-300 opacity-40 blur-md rounded-full z-[-1]"></div>
+            <img 
+              src={activeStep.sprite} 
+              alt="Cambridge Corgi" 
+              className="w-20 h-20 object-contain filter drop-shadow-[0_4px_12px_rgba(245,158,11,0.5)] mix-blend-multiply transition-transform hover:scale-110" 
+            />
           </div>
         </div>
       </>
@@ -325,17 +346,19 @@ const CorgiGuide: React.FC<Props> = ({ currentView, moduleId }) => {
           </div>
         )}
 
-        {/* Corgi Button con Halo Dorado Pulsante Constante */}
+        {/* Corgi Button con Halo Dorado Pulsante Constante sin círculo */}
         <button
           onClick={() => setIsOpen(!isOpen)}
-          className="relative size-16 shrink-0 rounded-full bg-white p-1 border-2 border-white cursor-pointer active:scale-90 transition-transform shadow-[0_0_20px_rgba(245,158,11,0.3)] hover:shadow-[0_0_30px_rgba(245,158,11,0.5)]"
+          className="relative pointer-events-auto cursor-pointer active:scale-90 transition-transform animate-float select-none focus:outline-none shrink-0"
         >
-          <div className="absolute -inset-1 rounded-full bg-gradient-to-tr from-amber-500 via-yellow-400 to-amber-500 opacity-70 blur-xs animate-pulse-glow-gold z-[-1]"></div>
-
-          <div className="w-full h-full rounded-full overflow-hidden bg-slate-50 border border-amber-100 shadow-inner flex items-center justify-center">
-            {/* Profesor de Cambridge en la esquina listo para asistir */}
-            <img src={CORGI_SPRITES.smart} alt="Corgi Companion" className="w-full h-full object-cover scale-[1.08]" />
-          </div>
+          {/* Halo de luz suave detrás del perro */}
+          <div className="absolute inset-2 bg-gradient-to-tr from-amber-400 to-yellow-300 opacity-40 blur-md rounded-full z-[-1]"></div>
+          
+          <img 
+            src={CORGI_SPRITES.smart} 
+            alt="Corgi Companion" 
+            className="w-20 h-20 object-contain filter drop-shadow-[0_4px_12px_rgba(245,158,11,0.5)] mix-blend-multiply transition-transform hover:scale-110" 
+          />
         </button>
 
       </div>
