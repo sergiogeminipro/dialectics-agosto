@@ -643,7 +643,12 @@ ESTILO DE ENSEÑANZA:
       <div className="flex-1 overflow-y-auto hide-scrollbar">
         {isLoading && (
           <div className="h-full flex flex-col items-center justify-center p-10 text-center animate-pulse">
-            <div className="w-16 h-16 ai-gradient rounded-3xl flex items-center justify-center text-white text-2xl mb-4 ai-glow"><Icon name="spinner" className="animate-spin" /></div>
+            <div className="w-24 h-24 rounded-[1.8rem] overflow-hidden mx-auto mb-4 shadow-xl border border-indigo-100 bg-white flex items-center justify-center relative">
+              <img src="/logo.jpg" alt="Loading" className="w-full h-full object-cover" />
+              <div className="absolute inset-0 bg-black/10 flex items-center justify-center">
+                <span className="material-symbols-outlined text-white text-3xl animate-spin">sync</span>
+              </div>
+            </div>
             <h4 className="font-black text-slate-800 uppercase tracking-widest text-xs">Preparando Laboratorio...</h4>
           </div>
         )}
@@ -891,7 +896,18 @@ ESTILO DE ENSEÑANZA:
       {/* DRAWER DEL CHAT */}
       {showChat && (
         <div className="absolute inset-0 bg-white z-[90] flex flex-col animate-in slide-in-from-bottom duration-300">
-          <div className="p-4 border-b flex justify-between items-center bg-slate-50"><div className="flex items-center gap-3"><div className="w-10 h-10 ai-gradient rounded-full flex items-center justify-center text-white"><Icon name="user-graduate" /></div><div><h4 className="font-black text-slate-800 text-sm">Tutor Personal IA</h4><p className="text-[9px] font-black text-indigo-500 uppercase">Consultoría Premium</p></div></div><button onClick={() => setShowChat(false)} className="text-slate-400 p-2"><Icon name="chevron-down" /></button></div>
+          <div className="p-4 border-b flex justify-between items-center bg-slate-50">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full border border-indigo-100 overflow-hidden bg-white flex items-center justify-center">
+                <img src="/logo.jpg" alt="Tutor Avatar" className="w-full h-full object-cover" />
+              </div>
+              <div>
+                <h4 className="font-black text-slate-800 text-sm">Tutor Personal IA</h4>
+                <p className="text-[9px] font-black text-indigo-500 uppercase">Consultoría Premium</p>
+              </div>
+            </div>
+            <button onClick={() => setShowChat(false)} className="text-slate-400 p-2"><Icon name="chevron-down" /></button>
+          </div>
 
           <div ref={chatScrollRef} className="flex-1 overflow-y-auto p-4 space-y-6 hide-scrollbar bg-slate-50/50">
             {chatMessages.map((m, i) => (

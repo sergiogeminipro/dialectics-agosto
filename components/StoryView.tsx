@@ -472,12 +472,55 @@ const StoryView: React.FC<Props> = ({ words, stories, onSaveStory, onBack, gemin
       </div>
       {showCustomModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-6 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-300">
-          <div className="bg-white w-full max-w-sm rounded-[2.5rem] shadow-2xl p-8 animate-in zoom-in duration-300">
-             <div className="text-center mb-6"><div className="w-16 h-16 ai-gradient rounded-3xl flex items-center justify-center text-white text-2xl mx-auto mb-4 ai-glow"><Icon name="wand-sparkles" /></div><h3 className="text-xl font-black text-slate-900">IA Narradora</h3><p className="text-slate-500 text-[11px] font-bold mt-1 uppercase tracking-wider">Crea una historia con tu vocabulario</p></div>
-             <div className="space-y-4">
-                <div><label className="text-[10px] font-black text-indigo-400 uppercase tracking-widest ml-1 mb-2 block">¿De qué trata la historia?</label><textarea value={customTheme} onChange={(e) => setCustomTheme(e.target.value)} placeholder="Ej: Un viaje al espacio, una cena en París, un perro detective..." className="w-full h-32 bg-slate-50 border border-slate-100 rounded-2xl p-4 text-sm font-bold text-slate-700 focus:ring-2 focus:ring-indigo-500 outline-none resize-none transition-all" /></div>
-                <div className="flex gap-3"><button onClick={() => setShowCustomModal(false)} className="flex-1 py-4 text-slate-400 font-black text-xs hover:text-slate-600 transition-colors">Cancelar</button><button onClick={handleCreateCustomStory} disabled={isGenerating || !customTheme.trim()} className="flex-[2] py-4 bg-indigo-600 text-white rounded-2xl font-black text-xs shadow-lg ai-glow disabled:opacity-50 disabled:shadow-none flex items-center justify-center gap-2">{isGenerating ? (<><Icon name="spinner" className="animate-spin" />Escribiendo...</>) : (<><Icon name="bolt" />Generar Historia</>)}</button></div>
-             </div>
+          <div className="bg-white w-full max-w-[390px] rounded-[2.5rem] p-8 flex flex-col items-center text-center premium-shadow border border-slate-50 relative animate-in zoom-in duration-300">
+            <div className="relative mb-6">
+              <div className="absolute inset-0 icon-halo rounded-full scale-150"></div>
+              <div className="relative bg-[#F3F0FF] w-20 h-20 rounded-[2rem] flex items-center justify-center text-white shadow-sm">
+                <span className="material-symbols-outlined text-4xl text-indigo-500 font-variation-fill">auto_awesome</span>
+              </div>
+            </div>
+            <h3 className="text-2xl font-extrabold text-slate-900 mb-1 tracking-tight">IA Narradora</h3>
+            <p className="text-[11px] font-bold tracking-[0.1em] text-slate-400 uppercase mb-8">
+              Crea una historia con tu vocabulario
+            </p>
+            
+            <div className="w-full text-left space-y-3">
+              <label className="text-[11px] font-bold tracking-wider text-indigo-400 uppercase px-1">
+                ¿De qué trata la historia?
+              </label>
+              <textarea 
+                value={customTheme} 
+                onChange={(e) => setCustomTheme(e.target.value)} 
+                placeholder="Ej: Un viaje al espacio, una cena en París, un perro detective..." 
+                className="w-full h-36 bg-white border border-slate-100 rounded-2xl p-5 text-slate-700 placeholder-slate-300 focus:ring-2 focus:ring-indigo-100 focus:border-indigo-200 transition-all resize-none outline-none shadow-sm" 
+              />
+            </div>
+
+            <div className="w-full mt-8 space-y-3">
+              <button 
+                onClick={handleCreateCustomStory} 
+                disabled={isGenerating || !customTheme.trim()} 
+                className="w-full bg-[#E0F2FE] hover:bg-sky-100 text-indigo-900 font-extrabold py-4 rounded-full flex items-center justify-center gap-2 transition-all transform active:scale-95 shadow-sm shadow-sky-200/50 disabled:opacity-50"
+              >
+                {isGenerating ? (
+                  <>
+                    <span className="material-symbols-outlined text-xl animate-spin">sync</span>
+                    <span>Escribiendo...</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="material-symbols-outlined text-xl">bolt</span>
+                    <span>Generar Historia</span>
+                  </>
+                )}
+              </button>
+              <button 
+                onClick={() => setShowCustomModal(false)} 
+                className="w-full py-2 text-slate-400 font-semibold text-sm hover:text-slate-600 transition-colors"
+              >
+                Cancelar
+              </button>
+            </div>
           </div>
         </div>
       )}

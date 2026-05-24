@@ -1,78 +1,90 @@
 @import "tailwindcss";
 
 @theme {
-  /* Mapeo del color Slate-50 al Sandy Beige tropical */
-  --color-slate-5: #fdfdfd;
-  --color-slate-50: #FDFCF7;
-  --color-slate-100: #F5F3EC;
-  --color-slate-200: #EAE6DB;
+  /* Mapeo del color Slate-50 al fondo limpio Slate-50 */
+  --color-slate-50: #f8fafc;
+  --color-slate-100: #f1f5f9;
+  --color-slate-200: #e2e8f0;
   
-  /* Mapeo de Indigo al color Stitch Blue principal y azul marino profundo */
-  --color-indigo-50: #eef7f9;
-  --color-indigo-100: #d6eef2;
-  --color-indigo-200: #b0e0e6;
-  --color-indigo-500: #5b92b5;
-  --color-indigo-600: #457b9d; /* Stitch Blue */
-  --color-indigo-700: #1d3557; /* Navy tropical profundo */
-  --color-indigo-800: #112237;
-  --color-indigo-900: #0a1523;
-  --color-indigo-950: #050a11;
+  /* Mapeo de Indigo al color de marca principal del Stitch unzipped (#5c4ef2) */
+  --color-indigo-50: #F3F0FF;
+  --color-indigo-100: #E9E7FF;
+  --color-indigo-200: #D3CEFF;
+  --color-indigo-500: #7E73FF;
+  --color-indigo-600: #5c4ef2; /* Primary Indigo de los diseños */
+  --color-indigo-700: #2a19e6; /* Accent Dark Indigo */
+  --color-indigo-800: #1b0fb3;
+  --color-indigo-900: #11097e;
+  --color-indigo-950: #080447;
 
-  /* Mapeo de Emerald al Leaf Green para consistencia en éxitos */
-  --color-emerald-50: #f0fdf4;
-  --color-emerald-500: #6DBF8E; /* Leaf Green */
-  --color-emerald-600: #509e72;
+  /* Mapeo de Emerald al Mint pastel de los diseños */
+  --color-emerald-50: #F0FDF4;
+  --color-emerald-500: #10B981;
+  --color-emerald-600: #059669;
 
-  /* Mapeo de Rose al Hibiscus Pink */
-  --color-rose-50: #fff0f3;
-  --color-rose-500: #FF708C; /* Hibiscus Pink */
-  --color-rose-600: #e5657e;
+  /* Mapeo de Rose al Rose/Red pastel */
+  --color-rose-50: #fff1f2;
+  --color-rose-500: #fb7185; /* Accent Rose */
+  --color-rose-600: #f43f5e;
   
-  /* Sobreescritura de los colores de botones de módulos base para usar la paleta tropical */
-  --color-blue-600: #457b9d; /* Mod 1 - Stitch Blue */
-  --color-emerald-600: #6DBF8E; /* Mod 2 - Leaf Green */
-  --color-purple-600: #80CED7; /* Mod 3 - Accent Aqua */
-  --color-orange-600: #FAD2E1; /* Mod 4 - Sunset Pink */
+  /* Colores de Módulos del selector de Stitch */
+  --color-module-blue: #bae6fd;
+  --color-module-mint: #bbf7d0;
+  --color-module-lavender: #e9d5ff;
+  --color-module-peach: #ffedd5;
   
-  /* Variantes pasteles personalizadas para el selector */
-  --color-indigo-400: #64b5f6;
-  --color-teal-400: #80CED7;
-  --color-violet-400: #c5b3e6;
-  --color-pink-400: #FF708C;
-  --color-slate-500: #8ba3b0;
-  --color-cyan-500: #80CED7;
-  --color-rose-400: #FF708C;
-  --color-amber-400: #ffd54f;
+  /* Sobreescritura de colores base para botones del selector */
+  --color-blue-600: rgba(186, 230, 253, 0.7);     /* Mod 1 - Sky Blue */
+  --color-emerald-600: rgba(187, 247, 208, 0.7);  /* Mod 2 - Mint */
+  --color-purple-600: rgba(233, 213, 255, 0.7);   /* Mod 3 - Lavender */
+  --color-orange-600: rgba(255, 237, 213, 0.7);   /* Mod 4 - Soft Peach */
+  --color-rose-600: rgba(255, 214, 232, 0.7);     /* Mod 5 - Soft Rose */
 
-  /* Acentos del sistema Stitch */
-  --color-accent-pink: #FF708C;
-  --color-accent-green: #6DBF8E;
-  --color-accent-aqua: #80CED7;
-  
-  --color-background-light: #FDFCF7;
-  --color-background-dark: #133339;
+  /* Acentos de Stitch unzipped */
+  --color-accent-orange: #f97316;
+  --color-accent-rose: #fb7185;
+  --color-accent-indigo: #6366f1;
+  --color-accent-amber: #f59e0b;
 }
 
 body { 
-  background-color: var(--color-slate-50);
-  color: #111518;
+  background-color: #f8fafc;
+  background-image: radial-gradient(#e2e8f0 1.2px, transparent 1.2px);
+  background-size: 24px 24px;
+  color: #1e293b;
   font-family: 'Plus Jakarta Sans', sans-serif !important;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.island-shadow {
-  box-shadow: 0 10px 30px -5px rgba(69, 123, 157, 0.15);
+.glass-card {
+  background: rgba(255, 255, 255, 0.9) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.5) !important;
 }
 
-.wave-bg {
-  background: linear-gradient(135deg, #457b9d 0%, #80CED7 100%);
+.ultra-rounded {
+  border-radius: 2.2rem !important;
+}
+
+.premium-shadow {
+  box-shadow: 
+    0 10px 25px -5px rgba(15, 23, 42, 0.04),
+    0 8px 10px -6px rgba(15, 23, 42, 0.04),
+    0 -4px 12px -2px rgba(15, 23, 42, 0.01) !important;
+}
+
+.icon-halo {
+  filter: blur(20px);
+  background: rgba(92, 78, 242, 0.15);
 }
 
 .ai-gradient {
-  background: linear-gradient(135deg, #457b9d 0%, #80CED7 100%);
+  background: linear-gradient(135deg, #5c4ef2 0%, #80CED7 100%) !important;
 }
 
 .ai-glow {
-  box-shadow: 0 0 20px rgba(69, 123, 157, 0.4);
+  box-shadow: 0 0 20px rgba(92, 78, 242, 0.3) !important;
 }
 
 .hide-scrollbar::-webkit-scrollbar { display: none; }
@@ -90,12 +102,12 @@ body {
 }
 .word-text {
   font-weight: 600;
-  color: #1d3557;
+  color: #0f172a;
   font-size: 1.15rem;
 }
 .word-pron { 
   font-size: 0.65rem; 
-  color: #457b9d; 
+  color: #5c4ef2; 
   font-family: 'Plus Jakarta Sans', sans-serif; 
   margin-top: 2px;
   height: 0.9rem;
@@ -105,11 +117,11 @@ body {
 .word-divider {
   width: 80%;
   height: 1px;
-  background-color: #e2e8f0;
+  background-color: #cbd5e1;
   margin: 1px 0;
 }
 .sentence-active {
-  background-color: rgba(69, 123, 157, 0.08);
+  background-color: rgba(92, 78, 242, 0.08);
   border-radius: 6px;
 }
 

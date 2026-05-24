@@ -169,8 +169,8 @@ const UserHub: React.FC<Props> = ({ onBack }) => {
                   <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1">Cuenta</h4>
                   <div className="bg-white p-5 rounded-[2.5rem] shadow-sm border border-slate-100">
                      <div className="flex items-center gap-3 mb-4">
-                        <div className="w-10 h-10 bg-indigo-100 text-indigo-600 rounded-xl flex items-center justify-center">
-                           <Icon name="user" />
+                        <div className="w-10 h-10 rounded-full border border-slate-100 overflow-hidden bg-white flex items-center justify-center">
+                           <img src="/logo.jpg" alt="User Avatar" className="w-full h-full object-cover" />
                         </div>
                         <div>
                            <p className="text-xs font-black text-slate-800">{user.displayName || 'Estudiante'}</p>
@@ -187,6 +187,15 @@ const UserHub: React.FC<Props> = ({ onBack }) => {
                   </div>
                </div>
             )}
+
+             {/* VISUAL IA BANNER */}
+             <div className="bg-white rounded-[2.5rem] p-5 shadow-sm border border-slate-100 overflow-hidden flex flex-col gap-3">
+                <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1">Guía con IA</h4>
+                <div className="w-full h-44 rounded-2xl overflow-hidden relative border border-slate-100 shadow-inner">
+                   <img src="/Guía_para_aprender_inglés_con_IA.png" alt="Guía de Fluidez" className="w-full h-full object-cover" />
+                </div>
+                <p className="text-[11px] font-bold text-slate-600 text-center leading-relaxed px-2">Tu atajo inteligente hacia la fluidez nativa en inglés con IA.</p>
+             </div>
 
             {/* APP VERSION */}
             <div className="text-center pt-4 pb-8">

@@ -24,5 +24,9 @@ dist-ssr
 *.sw?
 
 # Backup folders
-"DOC APP/"
-"dialectics idiomas v1/"
+DOC APP/
+dialectics idiomas v1/
+Dialectics idiomas/
+stitch_english_learning_home.zip
+stitch_english_learning_home/
+stitch_unzipped/

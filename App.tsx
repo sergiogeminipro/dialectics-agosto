@@ -31,8 +31,8 @@ const AppContent: React.FC = () => {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center">
         <div className="text-center animate-pulse">
-          <div className="w-16 h-16 bg-indigo-600 rounded-[1.2rem] flex items-center justify-center mx-auto mb-4 shadow-xl">
-            <span className="text-2xl">🎓</span>
+          <div className="w-24 h-24 rounded-[1.8rem] overflow-hidden mx-auto mb-4 shadow-xl border border-indigo-100 bg-white flex items-center justify-center">
+            <img src="/logo.jpg" alt="Dialectics Logo" className="w-full h-full object-cover" />
           </div>
           <p className="text-xs font-black text-slate-400 uppercase tracking-widest">Cargando...</p>
         </div>

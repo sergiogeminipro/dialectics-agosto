@@ -304,113 +304,143 @@ const ModuleSelector: React.FC<Props> = ({ onSelect, onOpenTutor, onOpenUserHub 
   return (
     <div key={appKey} className="flex flex-col min-h-screen bg-slate-50 max-w-md mx-auto pb-32 relative font-sans">
 
-      {/* HEADER DE PROGRESO */}
-      <div className="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-slate-100 p-3 shadow-sm">
-        <div className="flex items-center justify-between gap-2">
-          <button onClick={onOpenUserHub} className="flex items-center gap-2 active:scale-95 transition-transform bg-slate-50 p-1 pr-3 rounded-2xl border border-slate-100">
-            <div className="w-9 h-9 bg-indigo-600 rounded-xl flex items-center justify-center text-white text-[10px] font-black shadow-md">L{stats.level}</div>
-            <div className="text-left">
-              <div className="flex items-center gap-1">
-                <div className="flex items-center gap-0.5 px-1.5 py-0.5 bg-orange-50 text-orange-600 rounded-lg">
-                  <Flame size={10} fill="currentColor" />
-                  <span className="text-[10px] font-black">{stats.streak}</span>
-                </div>
-                <span className="text-[10px] font-black text-slate-800 ml-1">Racha</span>
-              </div>
-              <div className="w-16 h-1 bg-slate-200 rounded-full mt-1 overflow-hidden">
-                <div className="h-full bg-indigo-600 transition-all duration-1000" style={{ width: `${Math.min(100, progressToNext)}%` }}></div>
-              </div>
+      <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-xl border-b border-slate-100/80 px-6 pt-5 pb-4 shadow-sm">
+        <div className="flex items-center justify-between mb-4">
+          <button onClick={onOpenUserHub} className="flex items-center gap-3 text-left active:scale-95 transition-transform">
+            <div className="w-12 h-12 rounded-2xl bg-indigo-600 flex items-center justify-center shadow-lg shadow-indigo-600/20 text-white font-black text-lg">
+              {stats.level}
+            </div>
+            <div>
+              <h1 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest leading-none mb-1">Nivel Actual</h1>
+              <p className="text-sm font-extrabold text-slate-800">Estudiante Dialéctico</p>
             </div>
           </button>
-          <button onClick={onOpenUserHub} className="w-9 h-9 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center border border-indigo-100">
-            <BarChart3 size={16} />
+          
+          <button onClick={onOpenUserHub} className="flex items-center gap-1.5 bg-white px-4 py-2 rounded-full border border-slate-100 shadow-sm active:scale-95 transition-transform">
+            <Flame size={16} className="text-orange-500" fill="currentColor" />
+            <span className="font-extrabold text-slate-700 text-sm">{stats.streak}</span>
           </button>
         </div>
-      </div>
+        
+        <div className="relative w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+          <div 
+            className="absolute inset-y-0 left-0 bg-indigo-600 rounded-full shadow-[0_0_12px_rgba(92,78,242,0.3)] transition-all duration-1000"
+            style={{ width: `${Math.min(100, progressToNext)}%` }}
+          ></div>
+        </div>
+        <div className="flex justify-between mt-2 px-1">
+          <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">{stats.xp} XP</span>
+          <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">{stats.level * 500} XP</span>
+        </div>
+      </header>
 
       <div className="p-6 space-y-10 animate-in fade-in duration-500">
-        {/* ACCESO TUTOR IA */}
+        
         <button 
           onClick={isPremium ? onOpenTutor : undefined} 
-          className={`w-full h-24 p-5 rounded-[2rem] shadow-xl flex items-center justify-between group border-b-4 active:scale-[0.98] transition-all relative overflow-hidden ${
+          className={`w-full ultra-rounded p-6 text-left shadow-xl shadow-indigo-200/50 group relative overflow-hidden border border-white/30 active:scale-[0.98] transition-all ${
             isPremium 
-              ? 'bg-indigo-600 text-white border-black/10' 
-              : 'bg-slate-200 text-slate-400 border-slate-300 cursor-not-allowed'
+              ? 'bg-gradient-to-br from-indigo-500 to-indigo-700 text-white' 
+              : 'bg-slate-200 text-slate-400 cursor-not-allowed'
           }`}
         >
-          <div className="flex items-center gap-4 relative z-10">
-            <div className={`w-11 h-11 rounded-2xl flex items-center justify-center ${
-              isPremium ? 'bg-white/20' : 'bg-slate-300'
+          {isPremium && (
+            <div className="absolute -right-4 -top-4 size-32 bg-white/20 rounded-full blur-3xl group-hover:bg-white/30 transition-all"></div>
+          )}
+          <div className="flex items-center gap-5 relative z-10">
+            <div className={`size-16 rounded-3xl backdrop-blur-md flex items-center justify-center border shadow-sm ${
+              isPremium ? 'bg-white/25 border-white/40' : 'bg-slate-300 border-slate-400/20'
             }`}>
-              {isPremium ? <Wand2 size={22} /> : <Lock size={20} />}
+              {isPremium ? <Wand2 size={28} className="text-white" /> : <Lock size={24} className="text-slate-400" />}
             </div>
-            <div className="text-left">
-              <h3 className="font-black leading-tight">Tutor Maestro IA</h3>
-              <p className={`${isPremium ? 'text-white/60' : 'text-slate-400'} text-[9px] font-bold uppercase mt-0.5 tracking-widest`}>
-                {isPremium ? 'Soporte 24/7' : 'Solo Plan Premium'}
+            <div>
+              <h2 className={`text-xl font-extrabold tracking-tight ${isPremium ? 'text-white' : 'text-slate-500'}`}>Tutor Maestro IA</h2>
+              <p className={`font-medium text-xs ${isPremium ? 'text-white/90' : 'text-slate-400'} mt-0.5`}>
+                {isPremium ? 'Práctica de conversación real' : 'Disponible en Plan Premium'}
               </p>
             </div>
+            {!isPremium && (
+              <div className="ml-auto px-3 py-1 bg-white text-slate-400 text-[8px] font-black uppercase rounded-lg border border-slate-300">Bloqueado</div>
+            )}
           </div>
-          {isPremium ? (
-            <ChevronRight size={20} className="text-white/30" />
-          ) : (
-            <div className="px-3 py-1 bg-white text-slate-400 text-[8px] font-black uppercase rounded-lg border border-slate-300">Bloqueado</div>
-          )}
-          
-          {!isPremium && (
-             <div className="absolute inset-0 bg-slate-400/5 backdrop-blur-[1px] pointer-events-none" />
-          )}
         </button>
 
-        {/* LISTA DE MÓDULOS BASE */}
         <div className="space-y-4">
           <h2 className="text-lg font-black text-slate-800 px-1">Diccionarios Base</h2>
-          <div className="grid grid-cols-1 gap-3">
+          <div className="space-y-3">
             {MODULES_INFO.map(mod => (
               <ModuleButton key={mod.id} mod={mod} onSelect={onSelect} />
             ))}
           </div>
         </div>
 
-        {/* LISTAS PERSONALIZADAS */}
         <div className="pt-4 space-y-4">
           <div className="px-1 flex justify-between items-center">
             <h2 className="text-lg font-black text-slate-800">{course2Name}</h2>
-            <button onClick={() => setIsEditingCourse(!isEditingCourse)} className="p-2 bg-white text-slate-400 rounded-lg shadow-sm border border-slate-100"><Pencil size={12} /></button>
+            <button onClick={() => setIsEditingCourse(!isEditingCourse)} className="p-2 bg-white text-slate-400 rounded-lg shadow-sm border border-slate-100 hover:text-slate-600 transition-colors">
+              <Pencil size={12} />
+            </button>
           </div>
           {isEditingCourse && (
-            <input autoFocus className="text-lg font-black text-indigo-600 w-full bg-white border-2 border-indigo-100 rounded-2xl px-4 py-3 outline-none shadow-inner" value={course2Name} onChange={(e) => saveCourseName(e.target.value)} onBlur={() => setIsEditingCourse(false)} />
+            <input 
+              autoFocus 
+              className="text-lg font-black text-indigo-600 w-full bg-white border-2 border-indigo-100 rounded-2xl px-4 py-3 outline-none shadow-inner" 
+              value={course2Name} 
+              onChange={(e) => saveCourseName(e.target.value)} 
+              onBlur={() => setIsEditingCourse(false)} 
+            />
           )}
           <div className="grid grid-cols-1 gap-3">
             {customModules.map((mod) => (
               <div key={mod.id} className="relative group">
-                <ModuleButton mod={{ ...mod, words: 0 }} onSelect={onSelect} />
-                <button onClick={(e) => { e.stopPropagation(); deleteModule(mod.id, mod.title); }} className="absolute top-1/2 -translate-y-1/2 right-4 w-8 h-8 bg-rose-500 text-white rounded-lg flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"><Trash2 size={12} /></button>
+                <ModuleButton mod={{ ...mod, color: 'bg-indigo-50 border-indigo-100 text-indigo-900', words: 0 }} onSelect={onSelect} />
+                <button 
+                  onClick={(e) => { e.stopPropagation(); deleteModule(mod.id, mod.title); }} 
+                  className="absolute top-1/2 -translate-y-1/2 right-4 w-8 h-8 bg-rose-500 text-white rounded-lg flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                >
+                  <Trash2 size={12} />
+                </button>
               </div>
             ))}
-            <button onClick={addModule} className="w-full h-16 bg-slate-100 border-2 border-dashed border-slate-300 rounded-[1.5rem] text-slate-400 font-black text-[10px] uppercase flex items-center justify-center gap-2 hover:bg-slate-200 transition-colors"><Plus size={14} /> Añadir Lista</button>
+            <button onClick={addModule} className="w-full h-16 bg-slate-100 border-2 border-dashed border-slate-300 rounded-[1.5rem] text-slate-400 font-black text-[10px] uppercase flex items-center justify-center gap-2 hover:bg-slate-200 transition-colors">
+              <Plus size={14} /> Añadir Lista
+            </button>
           </div>
         </div>
 
-        {/* SECCIÓN DE SNAPSHOT (GRABAR / IMPORTAR) */}
         <div className="pt-8 border-t border-slate-200">
-          <h3 className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em] mb-4 text-center">Snapshot de Aplicación</h3>
-          <div className="grid grid-cols-2 gap-3">
-            <button onClick={handleExportBackup} className="py-4 bg-slate-200 text-slate-600 rounded-2xl font-black text-xs uppercase flex flex-col items-center gap-1 active:scale-95 transition-all hover:bg-slate-300 shadow-sm">
-              <Download size={16} />
-              <span>Grabar</span>
-            </button>
-            <button onClick={() => fileInputRef.current?.click()} className="py-4 bg-slate-200 text-slate-600 rounded-2xl font-black text-xs uppercase flex flex-col items-center gap-1 active:scale-95 transition-all hover:bg-slate-300 shadow-sm">
-              <Upload size={16} />
-              <span>Importar</span>
-            </button>
+          <div className="glass-card rounded-[2rem] p-5 flex items-center justify-between shadow-sm border border-slate-100">
+            <div className="flex items-center gap-4">
+              <div className="size-11 rounded-2xl bg-indigo-50 flex items-center justify-center border border-indigo-100">
+                <span className="material-symbols-outlined text-indigo-600 text-2xl" style={{ fontVariationSettings: "'FILL' 1" }}>cloud_done</span>
+              </div>
+              <div className="text-left">
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Snapshot Backup</p>
+                <p className="text-xs font-bold text-slate-700">Progreso Resguardado</p>
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <button 
+                onClick={handleExportBackup} 
+                className="p-2.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl transition-colors active:scale-95"
+                title="Grabar Copia"
+              >
+                <Download size={16} />
+              </button>
+              <button 
+                onClick={() => fileInputRef.current?.click()} 
+                className="p-2.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl transition-colors active:scale-95"
+                title="Restaurar Copia"
+              >
+                <Upload size={16} />
+              </button>
+            </div>
             <input key={inputKey} type="file" ref={fileInputRef} onChange={handleFileSelect} accept=".json" className="hidden" />
           </div>
-          <p className="text-[8px] text-slate-400 text-center mt-3 font-medium px-4">Esto guarda todo tu progreso, palabras difíciles y listas de escucha en un solo paso.</p>
+          <p className="text-[8px] text-slate-400 text-center mt-3 font-medium px-4">Esto resguarda todo tu progreso, palabras difíciles y listas de escucha localmente.</p>
         </div>
       </div>
 
-      {/* MODAL DE REPORTE DE SNAPSHOT */}
       {pendingImport && (
         <div className="fixed inset-0 z-[100] bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-6 animate-in fade-in">
           <div className="bg-white rounded-[2.5rem] p-8 max-w-sm w-full shadow-2xl space-y-6 animate-in zoom-in border border-slate-200">
@@ -449,7 +479,6 @@ const ModuleSelector: React.FC<Props> = ({ onSelect, onOpenTutor, onOpenUserHub 
         </div>
       )}
 
-      {/* PANTALLA DE ÉXITO FINAL */}
       {isSuccess && (
         <div className="fixed inset-0 z-[110] bg-indigo-600 text-white flex flex-col items-center justify-center p-8 text-center animate-in fade-in">
           <div className="w-24 h-24 bg-white/20 rounded-full flex items-center justify-center mb-6 shadow-xl animate-bounce">
@@ -469,14 +498,67 @@ const ModuleSelector: React.FC<Props> = ({ onSelect, onOpenTutor, onOpenUserHub 
   );
 };
 
-const ModuleButton = ({ mod, onSelect }: any) => (
-  <button onClick={() => onSelect(mod.id)} className={`w-full h-20 ${mod.color} text-white p-4 rounded-[1.8rem] shadow-md transition-all flex items-center justify-between group relative overflow-hidden border-b-4 border-black/10 hover:translate-y-[-2px] active:scale-[0.98]`}>
-    <div className="flex items-center gap-4 relative z-10">
-      <div className="w-10 h-10 bg-black/10 rounded-xl flex items-center justify-center text-white text-xs font-black shadow-inner">{mod.id.includes('custom') ? '★' : mod.id.slice(-1)}</div>
-      <div className="text-left"><h3 className="font-extrabold text-sm leading-tight">{mod.title}</h3><p className="text-white/60 text-[8px] font-black uppercase mt-0.5">{mod.level || 'Custom'}</p></div>
-    </div>
-    <ChevronRight size={16} className="opacity-30 group-hover:translate-x-1 transition-transform" />
-  </button>
-);
+const ModuleButton = ({ mod, onSelect }: any) => {
+  const isCustom = mod.id.includes('custom');
+  
+  let textColor = "text-white";
+  let numColor = "text-white bg-black/10";
+  let subColor = "text-white/60";
+  let iconName = "school";
+  
+  if (mod.id === 'mod1') {
+    textColor = "text-blue-900";
+    numColor = "text-blue-800 bg-blue-900/10";
+    subColor = "text-blue-600/80";
+    iconName = "school";
+  } else if (mod.id === 'mod2') {
+    textColor = "text-emerald-900";
+    numColor = "text-emerald-800 bg-emerald-900/10";
+    subColor = "text-emerald-600/80";
+    iconName = "forum";
+  } else if (mod.id === 'mod3') {
+    textColor = "text-purple-900";
+    numColor = "text-purple-800 bg-purple-900/10";
+    subColor = "text-purple-600/80";
+    iconName = "work";
+  } else if (mod.id === 'mod4') {
+    textColor = "text-orange-900";
+    numColor = "text-orange-800 bg-orange-900/10";
+    subColor = "text-orange-600/80";
+    iconName = "auto_awesome";
+  } else if (mod.id === 'mod5') {
+    textColor = "text-rose-900";
+    numColor = "text-rose-800 bg-rose-900/10";
+    subColor = "text-rose-600/80";
+    iconName = "star";
+  } else if (isCustom) {
+    textColor = "text-indigo-900";
+    numColor = "text-indigo-800 bg-indigo-900/10";
+    subColor = "text-indigo-600/80";
+    iconName = "bookmark";
+  }
+
+  return (
+    <button 
+      onClick={() => onSelect(mod.id)} 
+      className={`w-full h-20 ${mod.color} p-4 rounded-[1.8rem] border border-white shadow-soft-indigo flex items-center justify-between group relative overflow-hidden text-left hover:translate-y-[-2px] active:scale-[0.98] transition-all`}
+    >
+      <div className="flex items-center gap-4 relative z-10">
+        <div className={`w-10 h-10 ${numColor} rounded-xl flex items-center justify-center text-xs font-black shadow-inner`}>
+          {isCustom ? '★' : mod.id.slice(-1)}
+        </div>
+        <div>
+          <h3 className={`font-extrabold text-sm leading-tight ${textColor}`}>{mod.title}</h3>
+          <p className={`${subColor} text-[8px] font-black uppercase mt-0.5`}>
+            {isCustom ? 'Personalizado' : `Módulo ${mod.id.slice(-1)}`}
+          </p>
+        </div>
+      </div>
+      <span className={`material-symbols-outlined ${textColor} opacity-30 group-hover:translate-x-1 transition-transform`}>
+        chevron_right
+      </span>
+    </button>
+  );
+};
 
 export default ModuleSelector;

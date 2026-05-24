@@ -297,7 +297,7 @@ const FlashcardSession: React.FC<Props> = ({
   const isListeningFocus = srsData[currentWord.id]?.listeningFocus;
 
   return (
-    <div className="flex flex-col h-full bg-slate-50 animate-in fade-in duration-500 overflow-hidden">
+    <div className="flex flex-col h-full bg-[#f0f9ff] animate-in fade-in duration-500 overflow-hidden">
       {/* Header con Botón de Anterior en el centro */}
       <div className="p-3 bg-white border-b flex justify-between items-center h-14 shrink-0 z-[100] shadow-sm px-4 relative">
         <button onClick={onBack} className="text-slate-400 p-2 hover:bg-slate-50 rounded-full transition-colors"><Icon name="xmark" /></button>
@@ -353,7 +353,7 @@ const FlashcardSession: React.FC<Props> = ({
           )}
 
           <div className={`w-full h-full relative transition-transform duration-500 preserve-3d ${isFlipped ? 'rotate-y-180' : ''}`}>
-            <div className="absolute inset-0 bg-white rounded-[2.5rem] shadow-2xl border-2 border-slate-50 flex flex-col items-center justify-center p-8 backface-hidden overflow-hidden">
+            <div className="absolute inset-0 glass-card rounded-[2.5rem] shadow-2xl flex flex-col items-center justify-center p-8 backface-hidden overflow-hidden">
               <div className="text-8xl mb-10 pointer-events-none">
                 {currentWord.img.includes('data:') || currentWord.img.includes('http') ? (
                   <img src={currentWord.img} className="w-40 h-40 object-contain" alt={currentWord.en} />
@@ -398,12 +398,38 @@ const FlashcardSession: React.FC<Props> = ({
         </div>
       </div>
 
-      <div className="px-6 py-4 shrink-0 bg-white border-t z-20 shadow-[0_-10px_30px_rgba(0,0,0,0.04)]">
+      <div className="px-6 pb-10 pt-4 bg-white/30 backdrop-blur-sm rounded-t-[3rem] border-t border-white/50 z-20 shadow-[0_-10px_30px_rgba(0,0,0,0.02)]">
         {isFlipped ? (
           <div className="grid grid-cols-3 gap-3 animate-in fade-in zoom-in-95 duration-200">
-            <button onClick={() => handleNext('hard', 'left')} className="bg-[#ff4b4b] text-white py-4 rounded-2xl font-black shadow-lg text-xs transition-all active:scale-95 h-14 uppercase border-b-4 border-black/10">Difícil</button>
-            <button onClick={() => handleNext('medium', 'up')} className="bg-[#ff9c00] text-white py-4 rounded-2xl font-black shadow-lg text-xs transition-all active:scale-95 h-14 uppercase border-b-4 border-black/10">Bien</button>
-            <button onClick={() => handleNext('easy', 'right')} className="bg-[#00c274] text-white py-4 rounded-2xl font-black shadow-lg text-xs transition-all active:scale-95 h-14 uppercase border-b-4 border-black/10">Fácil</button>
+            <button 
+              onClick={() => handleNext('hard', 'left')} 
+              className="group flex flex-col items-center gap-2 active:scale-95 transition-transform"
+            >
+              <div className="w-full h-16 rounded-2xl bg-[#fee2e2] border-b-4 border-red-200 flex items-center justify-center active:translate-y-1 active:border-b-0 transition-all duration-75 text-slate-800">
+                <span className="material-symbols-outlined text-3xl font-bold">sentiment_very_dissatisfied</span>
+              </div>
+              <span className="text-[10px] font-black text-slate-700 tracking-tighter uppercase">Difícil</span>
+            </button>
+            
+            <button 
+              onClick={() => handleNext('medium', 'up')} 
+              className="group flex flex-col items-center gap-2 active:scale-95 transition-transform"
+            >
+              <div className="w-full h-16 rounded-2xl bg-[#fef3c7] border-b-4 border-amber-200 flex items-center justify-center active:translate-y-1 active:border-b-0 transition-all duration-75 text-slate-800">
+                <span className="material-symbols-outlined text-3xl font-bold">sentiment_neutral</span>
+              </div>
+              <span className="text-[10px] font-black text-slate-700 tracking-tighter uppercase">Medio</span>
+            </button>
+            
+            <button 
+              onClick={() => handleNext('easy', 'right')} 
+              className="group flex flex-col items-center gap-2 active:scale-95 transition-transform"
+            >
+              <div className="w-full h-16 rounded-2xl bg-[#dcfce7] border-b-4 border-emerald-200 flex items-center justify-center active:translate-y-1 active:border-b-0 transition-all duration-75 text-slate-800">
+                <span className="material-symbols-outlined text-3xl font-bold">sentiment_very_satisfied</span>
+              </div>
+              <span className="text-[10px] font-black text-slate-700 tracking-tighter uppercase">Fácil</span>
+            </button>
           </div>
         ) : (
           <button onClick={() => setIsFlipped(true)} className="w-full py-5 bg-indigo-600 text-white rounded-[2rem] font-black shadow-xl active:scale-95 uppercase text-sm border-b-4 border-black/20 tracking-widest">Mostrar Respuesta</button>
