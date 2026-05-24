@@ -87,7 +87,7 @@ const UserHub: React.FC<Props> = ({ onBack }) => {
          <div className="flex-1 overflow-y-auto p-6 space-y-8 hide-scrollbar">
 
             {/* USER LEVEL CARD */}
-            <div className="bg-white rounded-[2.5rem] p-6 shadow-sm border border-slate-100 flex items-center gap-5">
+            <div id="tour-xp-card" className="bg-white rounded-[2.5rem] p-6 shadow-sm border border-slate-100 flex items-center gap-5">
                <div className="relative shrink-0">
                   <div className="w-20 h-20 ai-gradient rounded-3xl flex flex-col items-center justify-center text-white shadow-xl ai-glow">
                      <span className="text-[10px] font-black uppercase opacity-60">Lvl</span>
@@ -98,7 +98,7 @@ const UserHub: React.FC<Props> = ({ onBack }) => {
                   </div>
                </div>
                <div className="text-left">
-                  <h3 className="text-xl font-black text-slate-800 leading-tight">Racha de {stats.streak} días</h3>
+                  <h3 id="tour-streak-card" className="text-xl font-black text-slate-800 leading-tight">Racha de {stats.streak} días</h3>
                   <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-1">Nivel {stats.level} • {stats.xp} XP Totales</p>
                   <div className="w-32 h-1.5 bg-slate-100 rounded-full mt-3 overflow-hidden">
                      <div className="h-full ai-gradient" style={{ width: `${(stats.xp % 500) / 5}%` }}></div>
@@ -107,7 +107,7 @@ const UserHub: React.FC<Props> = ({ onBack }) => {
             </div>
 
             {/* ACTIVITY HEATMAP */}
-            <div className="space-y-3">
+            <div id="tour-calendar" className="space-y-3">
                <div className="flex justify-between items-center px-1">
                   <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Calendario de Actividad</h4>
                   <span className="text-[9px] font-bold text-indigo-500">Últimos 28 días</span>
@@ -129,7 +129,7 @@ const UserHub: React.FC<Props> = ({ onBack }) => {
             </div>
 
             {/* GOAL CONFIGURATION */}
-            <div className="space-y-4">
+            <div id="tour-goals" className="space-y-4">
                <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1">Metas Diarias</h4>
                <GoalEditor
                   icon="book"

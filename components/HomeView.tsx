@@ -201,7 +201,7 @@ const HomeView: React.FC<Props> = ({
          <p className="text-[10px] font-extrabold text-indigo-600 uppercase tracking-widest text-center leading-relaxed">Tu Plan de Vocabulario Diario Personalizado</p>
       </div>
 
-      <div className="space-y-3">
+      <div id="tour-objectives-grid" className="space-y-3">
         <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Objetivos de Módulo</h3>
         <div className="grid grid-cols-2 gap-3">
            {groups.map(g => {
@@ -237,12 +237,14 @@ const HomeView: React.FC<Props> = ({
         <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Modos Globales</h3>
         <div className="space-y-3">
           <MenuButton 
+            domId="tour-repaso-btn"
             icon="refresh" title="Repaso General" desc="Todas las palabras del módulo" 
             onClick={() => { onSelectGroup(null); onNavigate('flashcards'); }} 
             bgColor="bg-[#F3F0FF]" borderColor="border-indigo-100/50" textColor="text-indigo-900" subTextColor="text-indigo-600/80" iconBgColor="bg-white" iconColor="text-indigo-600" arrowColor="text-indigo-400"
             glowClass="glow-purple-neon"
           />
           <MenuButton 
+            domId="tour-especial-btn"
             icon="auto_awesome" title="Repaso Especial" desc={`${hardCount} difíciles • ${listeningCount} escucha`} 
             onClick={() => setSpecialModal({ type: 'review' })} 
             bgColor="bg-rose-50/50" borderColor="border-rose-100/50" textColor="text-rose-950" subTextColor="text-rose-600/80" iconBgColor="bg-white" iconColor="text-rose-500" arrowColor="text-rose-400"
@@ -263,6 +265,7 @@ const HomeView: React.FC<Props> = ({
             glowClass="glow-gold-neon"
           />
           <MenuButton 
+            domId="tour-stories-btn"
             icon="menu_book" title="Historias" desc="Lectura inmersiva con contexto" 
             onClick={() => onNavigate('stories')} 
             bgColor="bg-amber-50/50" borderColor="border-amber-100/50" textColor="text-amber-950" subTextColor="text-amber-600/80" iconBgColor="bg-white" iconColor="text-amber-500" arrowColor="text-amber-400"
@@ -288,9 +291,11 @@ const MenuButton = ({
   arrowColor = 'text-slate-300', 
   badge, 
   disabled,
-  glowClass = ''
+  glowClass = '',
+  domId = ''
 }: any) => (
   <button 
+    id={domId}
     onClick={disabled ? undefined : onClick}
     disabled={disabled}
     className={`flex items-center gap-4 p-5 rounded-3xl w-full text-left transition-all relative overflow-hidden border ${

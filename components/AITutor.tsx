@@ -777,7 +777,7 @@ ESTILO DE ENSEÑANZA:
             {isLiveActive ? (
               <button onClick={stopLiveAPI} className="px-12 py-4 bg-rose-50 text-rose-600 border border-rose-100 rounded-full font-black text-sm uppercase tracking-widest">Finalizar</button>
             ) : (
-              <button onClick={startLiveAPI} className="px-14 py-5 ai-gradient text-white rounded-[2rem] font-black shadow-2xl glow-purple-neon scale-up-reactive transition-all flex items-center gap-3 uppercase tracking-widest"><Icon name="bolt" /> Iniciar Diálogo</button>
+              <button id="tour-dialog-btn" onClick={startLiveAPI} className="px-14 py-5 ai-gradient text-white rounded-[2rem] font-black shadow-2xl glow-purple-neon scale-up-reactive transition-all flex items-center gap-3 uppercase tracking-widest"><Icon name="bolt" /> Iniciar Diálogo</button>
             )}
           </div>
         )}
@@ -930,7 +930,7 @@ ESTILO DE ENSEÑANZA:
           </div>
 
           {/* FILA DE SUGERENCIAS */}
-          <div className="px-4 py-2 flex gap-2 overflow-x-auto hide-scrollbar bg-slate-50 border-t border-slate-100">
+          <div id="tour-suggestions" className="px-4 py-2 flex gap-2 overflow-x-auto hide-scrollbar bg-slate-50 border-t border-slate-100">
             <SuggestionChip text="Explícame la lección" onClick={() => handleSendMessage("Quiero que me expliques la lección de hoy de forma detallada.")} />
             <SuggestionChip text="Dame trucos" onClick={() => handleSendMessage("Dame trucos para identificar o construir oraciones basadas en esta lección.")} />
             <SuggestionChip text="Ejemplos de estructura" onClick={() => handleSendMessage("Muéstrame más ejemplos siguiendo la estructura de la fórmula.")} />

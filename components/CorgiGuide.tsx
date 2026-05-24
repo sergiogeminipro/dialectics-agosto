@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Icon } from '../constants';
 import { GlobalViewState } from '../types';
 
@@ -7,13 +7,12 @@ interface Props {
   moduleId?: string | null;
 }
 
-// Mapa de Emojis de Corgi a sus imágenes JPG copiadas en public/
 const CORGI_SPRITES = {
   wink: "/IMG-20260120-WA0013.jpg",
   happy: "/IMG-20260120-WA0015.jpg",
   surprised: "/IMG-20260120-WA0020.jpg",
   sad: "/IMG-20260120-WA0023.jpg",
-  smart: "/IMG-20260120-WA0027.jpg",
+  smart: "/IMG-20260120-WA0027.jpg", // Cambridge Professor Corgi (Crown + Bowtie + Glasses)
   thinking: "/IMG-20260120-WA0030.jpg",
   inLove: "/IMG-20260120-WA0040.jpg",
   sleepy: "/IMG-20260120-WA0045.jpg",
@@ -22,73 +21,284 @@ const CORGI_SPRITES = {
   logo: "/logo.jpg"
 };
 
-// Consejos contextuales según la vista activa
-const GET_CONTEXTUAL_GUIDANCE = (view: GlobalViewState) => {
-  switch (view) {
-    case 'selector':
-      return {
-        sprite: CORGI_SPRITES.wink,
-        text: "¡Hola! Soy Corgi 🐶. Selecciona un Módulo de aprendizaje abajo o inicia una conversación interactiva con mi Tutor IA arriba. ¡Hagamos brillar tu inglés!"
-      };
-    case 'global_tutor':
-      return {
-        sprite: CORGI_SPRITES.smart,
-        text: "¡Estás con mi Tutor IA! Pulsa 'Iniciar Diálogo' para hablar con voz real y natural en inglés. También puedes escribirle tus dudas."
-      };
-    case 'user_hub':
-      return {
-        sprite: CORGI_SPRITES.proud,
-        text: "¡Mira tus estadísticas de estudio! Configura tus metas diarias de palabras y lecciones a la derecha para mantener tu racha al máximo. 🔥"
-      };
-    case 'module':
-      return {
-        sprite: CORGI_SPRITES.studying,
-        text: "¡Este es tu plan de estudio! Te recomiendo hacer un 'Repaso General' con flashcards o escuchar el 'Reproductor General' para entrenar tu oído."
-      };
-    default:
-      return {
-        sprite: CORGI_SPRITES.happy,
-        text: "¡Hola! Estoy aquí para acompañarte en tu ruta. Si tienes dudas, pulsa sobre mí para obtener consejos prácticos en esta sección."
-      };
-  }
+interface TourStep {
+  targetId: string;
+  text: string;
+  sprite: string;
+}
+
+// Pasos de guía interactiva para cada pantalla
+const TOUR_STEPS: Record<GlobalViewState, TourStep[]> = {
+  selector: [
+    {
+      targetId: "tour-tutor-btn",
+      text: "¡Hola! Soy Corgi 🎓, tu profesor de Cambridge. Este es mi Tutor Maestro IA, púlsalo cuando quieras hablar o chatear en inglés en tiempo real.",
+      sprite: CORGI_SPRITES.smart
+    },
+    {
+      targetId: "tour-modules-list",
+      text: "Aquí tienes los Diccionarios Base de vocabulario clasificados por nivel. Te recomiendo empezar desde el Módulo 1.",
+      sprite: CORGI_SPRITES.studying
+    },
+    {
+      targetId: "tour-custom-list",
+      text: "En esta sección puedes crear tus propios Módulos Personalizados e importar palabras desde un Excel, texto o URL.",
+      sprite: CORGI_SPRITES.wink
+    },
+    {
+      targetId: "tour-backup-card",
+      text: "Y por último, guarda tu progreso y racha local descargando un Snapshot Backup. ¡Es muy útil para resguardar tus datos!",
+      sprite: CORGI_SPRITES.happy
+    }
+  ],
+  module: [
+    {
+      targetId: "tour-objectives-grid",
+      text: "El vocabulario del módulo está dividido en Objetivos de 25 palabras para que estudies de forma dosificada y sin estrés.",
+      sprite: CORGI_SPRITES.studying
+    },
+    {
+      targetId: "tour-repaso-btn",
+      text: "Usa el Repaso General con flashcards interactivas para memorizar el significado y la pronunciación de las palabras.",
+      sprite: CORGI_SPRITES.wink
+    },
+    {
+      targetId: "tour-especial-btn",
+      text: "El Repaso Especial te permite repasar únicamente las palabras marcadas como difíciles o de escucha para enfocarte en tus dudas.",
+      sprite: CORGI_SPRITES.surprised
+    },
+    {
+      targetId: "tour-stories-btn",
+      text: "¡Lee e imita Historias contextuales generadas con Inteligencia Artificial que integran el vocabulario que estudias!",
+      sprite: CORGI_SPRITES.proud
+    }
+  ],
+  global_tutor: [
+    {
+      targetId: "tour-dialog-btn",
+      text: "Pulsa el botón de Iniciar Diálogo para iniciar una llamada de voz interactiva en inglés conmigo. ¡Imita mi acento británico! 🇬🇧",
+      sprite: CORGI_SPRITES.smart
+    },
+    {
+      targetId: "tour-suggestions",
+      text: "Si no sabes qué decir, pulsa alguna de estas sugerencias rápidas para pedirme reglas gramaticales o ejemplos prácticos.",
+      sprite: CORGI_SPRITES.thinking
+    }
+  ],
+  user_hub: [
+    {
+      targetId: "tour-xp-card",
+      text: "Aquí puedes ver tu Nivel y los XP acumulados. Cada lección terminada te dará puntos de experiencia.",
+      sprite: CORGI_SPRITES.proud
+    },
+    {
+      targetId: "tour-streak-card",
+      text: "¡Esta es tu racha de días activos! Estudia al menos unas palabras cada día para mantener encendido tu fuego. 🔥",
+      sprite: CORGI_SPRITES.happy
+    },
+    {
+      targetId: "tour-calendar",
+      text: "En el Calendario de Actividad verás de forma gráfica tus días de estudio de las últimas 4 semanas.",
+      sprite: CORGI_SPRITES.wink
+    },
+    {
+      targetId: "tour-goals",
+      text: "Configura tus metas de palabras diarias para adaptar el ritmo de aprendizaje a tu rutina.",
+      sprite: CORGI_SPRITES.smart
+    }
+  ]
 };
 
 const CorgiGuide: React.FC<Props> = ({ currentView, moduleId }) => {
+  const [tourActive, setTourActive] = useState(false);
+  const [currentStepIdx, setCurrentStepIdx] = useState(0);
   const [isOpen, setIsOpen] = useState(false);
-  const [hasNewTip, setHasNewTip] = useState(false);
-  const [animateBounce, setAnimateBounce] = useState(false);
+  const [coords, setCoords] = useState<{ top: number; left: number; width: number; height: number } | null>(null);
+  const [corgiPos, setCorgiPos] = useState<{ top: number; left: number } | null>(null);
 
-  const guidance = GET_CONTEXTUAL_GUIDANCE(currentView);
+  const steps = TOUR_STEPS[currentView] || [];
+  const activeStep = steps[currentStepIdx];
 
-  // Cada vez que cambia de vista, rebota el Corgi e ilumina un aviso de nuevo tip
+  // Comprueba si el usuario ya vio la guía para esta pantalla
   useEffect(() => {
-    setAnimateBounce(true);
-    setHasNewTip(true);
-    setIsOpen(true); // Abre el globo al cambiar de vista para guiar al usuario
-
-    const timer = setTimeout(() => {
-      setAnimateBounce(false);
-    }, 1200);
-
-    return () => clearTimeout(timer);
+    const hasCompleted = localStorage.getItem(`hasCompletedTour_${currentView}`);
+    if (!hasCompleted && steps.length > 0) {
+      // Inicia automáticamente la guía la primera vez
+      setTourActive(true);
+      setCurrentStepIdx(0);
+      setIsOpen(true);
+    } else {
+      setTourActive(false);
+      setIsOpen(false);
+    }
   }, [currentView, moduleId]);
 
-  const handleToggle = () => {
-    setIsOpen(!isOpen);
-    if (hasNewTip) setHasNewTip(false);
+  // Recalcula coordenadas del elemento objetivo para mover al Corgi suavemente
+  useEffect(() => {
+    if (!tourActive || !activeStep) {
+      setCoords(null);
+      setCorgiPos(null);
+      return;
+    }
+
+    const updatePosition = () => {
+      const el = document.getElementById(activeStep.targetId);
+      if (el) {
+        const rect = el.getBoundingClientRect();
+        const scrollTop = window.scrollY || document.documentElement.scrollTop;
+        const scrollLeft = window.scrollX || document.documentElement.scrollLeft;
+
+        const currentCoords = {
+          top: rect.top + scrollTop,
+          left: rect.left + scrollLeft,
+          width: rect.width,
+          height: rect.height
+        };
+        setCoords(currentCoords);
+
+        // Hace scroll suave para centrar el elemento si es necesario
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+        // Posiciona al Corgi flotante
+        const showBelow = rect.top < window.innerHeight / 2;
+        if (showBelow) {
+          setCorgiPos({
+            top: rect.top + scrollTop + rect.height + 16,
+            left: Math.max(16, Math.min(window.innerWidth - 300, rect.left + scrollLeft + (rect.width - 280) / 2))
+          });
+        } else {
+          setCorgiPos({
+            top: rect.top + scrollTop - 190,
+            left: Math.max(16, Math.min(window.innerWidth - 300, rect.left + scrollLeft + (rect.width - 280) / 2))
+          });
+        }
+      } else {
+        // Fallback si no encuentra el elemento en el DOM
+        setCoords(null);
+        setCorgiPos({
+          top: window.innerHeight - 240 + window.scrollY,
+          left: 16 + window.scrollX
+        });
+      }
+    };
+
+    updatePosition();
+    // Re-posicionar si cambia el tamaño
+    window.addEventListener('resize', updatePosition);
+    window.addEventListener('scroll', updatePosition);
+    return () => {
+      window.removeEventListener('resize', updatePosition);
+      window.removeEventListener('scroll', updatePosition);
+    };
+  }, [tourActive, currentStepIdx, activeStep, currentView]);
+
+  const handleNext = () => {
+    if (currentStepIdx < steps.length - 1) {
+      setCurrentStepIdx(currentStepIdx + 1);
+    } else {
+      handleComplete();
+    }
   };
 
+  const handlePrev = () => {
+    if (currentStepIdx > 0) {
+      setCurrentStepIdx(currentStepIdx - 1);
+    }
+  };
+
+  const handleComplete = () => {
+    localStorage.setItem(`hasCompletedTour_${currentView}`, "true");
+    setTourActive(false);
+    setIsOpen(false);
+  };
+
+  const handleStartTourManual = () => {
+    setTourActive(true);
+    setCurrentStepIdx(0);
+    setIsOpen(true);
+  };
+
+  // Render para el Tour Activo
+  if (tourActive && activeStep && corgiPos) {
+    return (
+      <>
+        {/* Overlay de fondo semitransparente */}
+        <div className="fixed inset-0 bg-slate-950/40 backdrop-blur-xs z-[190] pointer-events-auto" onClick={handleComplete} />
+
+        {/* Borde brillante del botón enfocado (Foco Neón) */}
+        {coords && (
+          <div 
+            className="absolute rounded-[2rem] border-4 border-amber-400 glow-gold-neon pointer-events-none z-[195] transition-all duration-500 ease-out-back"
+            style={{
+              top: coords.top - 6,
+              left: coords.left - 6,
+              width: coords.width + 12,
+              height: coords.height + 12
+            }}
+          />
+        )}
+
+        {/* Contenedor del Corgi de Cambridge Translación Suave */}
+        <div 
+          className="absolute z-[200] flex flex-col items-center gap-3 w-[280px] pointer-events-auto transition-all duration-500 ease-out-back"
+          style={{
+            top: corgiPos.top,
+            left: corgiPos.left
+          }}
+        >
+          {/* Globo de diálogo contextual */}
+          <div className="w-full bg-white rounded-[2rem] p-4 shadow-2xl border border-amber-100 flex flex-col gap-2 relative">
+            {/* Indicador de pasos */}
+            <div className="flex justify-between items-center text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none mt-1">
+              <span>Instrucción {currentStepIdx + 1}/{steps.length}</span>
+              <button onClick={handleComplete} className="text-[8px] text-indigo-500 hover:text-indigo-700 tracking-tight font-black">Saltar</button>
+            </div>
+
+            <p className="text-[11px] font-bold text-slate-600 leading-relaxed select-none">
+              {activeStep.text}
+            </p>
+
+            {/* Controles de Navegación del Tour */}
+            <div className="flex justify-between items-center mt-2 pt-2 border-t border-slate-50 gap-2">
+              <button 
+                onClick={handlePrev} 
+                disabled={currentStepIdx === 0}
+                className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-500 rounded-lg text-[9px] font-black uppercase tracking-wider disabled:opacity-30 disabled:cursor-not-allowed"
+              >
+                Atrás
+              </button>
+              
+              <button 
+                onClick={handleNext}
+                className="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-[9px] font-black uppercase tracking-wider shadow-md shadow-indigo-100"
+              >
+                {currentStepIdx === steps.length - 1 ? 'Entendido' : 'Siguiente'}
+              </button>
+            </div>
+          </div>
+
+          {/* Figura del Corgi interactiva (Profesor de Cambridge) */}
+          <div className="relative size-16 rounded-full bg-white p-1 border-2 border-white shadow-xl">
+            <div className="absolute -inset-1 rounded-full bg-gradient-to-tr from-amber-500 via-yellow-400 to-amber-500 opacity-70 blur-xs animate-pulse-glow-gold z-[-1]"></div>
+            <div className="w-full h-full rounded-full overflow-hidden bg-slate-50 border border-amber-100 flex items-center justify-center">
+              <img src={activeStep.sprite} alt="Cambridge Corgi" className="w-full h-full object-cover scale-[1.08]" />
+            </div>
+          </div>
+        </div>
+      </>
+    );
+  }
+
+  // Render de la mascota minimizada flotante (cuando la guía está cerrada)
   return (
     <div className="fixed left-6 bottom-28 z-[200] max-w-[280px] pointer-events-none">
       <div className="relative flex items-end gap-3 pointer-events-auto">
         
-        {/* Globo de diálogo (Speech Bubble) */}
+        {/* Globo de diálogo cuando se expande de forma manual */}
         {isOpen && (
           <div className="bg-white/95 backdrop-blur-md rounded-[2rem] p-4 shadow-2xl border border-indigo-100 flex flex-col gap-2 relative bottom-2 animate-in slide-in-from-left duration-300">
-            {/* Esquina inferior izquierda del bocadillo */}
             <div className="absolute left-[-8px] bottom-6 w-4 h-4 bg-white border-l border-b border-indigo-100 rotate-45 z-[-1]"></div>
             
-            {/* Botón de cerrar bocadillo */}
             <button 
               onClick={() => setIsOpen(false)}
               className="absolute top-2 right-2 text-slate-400 hover:text-slate-600 p-1 flex items-center justify-center rounded-full active:scale-95 transition-transform"
@@ -97,33 +307,35 @@ const CorgiGuide: React.FC<Props> = ({ currentView, moduleId }) => {
             </button>
             
             <p className="text-[10px] font-black uppercase text-indigo-500 tracking-wider flex items-center gap-1.5 leading-none mt-1">
-              <span className="material-symbols-outlined text-xs">auto_awesome</span> Corgi Guía
+              <span className="material-symbols-outlined text-xs">auto_awesome</span> Asistente Corgi
             </p>
             
             <p className="text-[11px] font-bold text-slate-600 leading-relaxed pr-3 select-none">
-              {guidance.text}
+              ¿Deseas que te muestre los detalles de esta pantalla nuevamente?
             </p>
+
+            {steps.length > 0 && (
+              <button 
+                onClick={handleStartTourManual}
+                className="w-full mt-1 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-600 border border-indigo-100 rounded-xl text-[9px] font-black uppercase tracking-wider text-center"
+              >
+                Iniciar Guía
+              </button>
+            )}
           </div>
         )}
 
-        {/* Corgi Mascot Button con Halo Dorado Pulsante Constante */}
+        {/* Corgi Button con Halo Dorado Pulsante Constante */}
         <button
-          onClick={handleToggle}
-          className={`relative size-16 shrink-0 rounded-full bg-white p-1 border-2 border-white cursor-pointer active:scale-90 transition-transform ${
-            animateBounce ? 'animate-bounce' : ''
-          } shadow-[0_0_20px_rgba(245,158,11,0.3)] hover:shadow-[0_0_30px_rgba(245,158,11,0.5)]`}
+          onClick={() => setIsOpen(!isOpen)}
+          className="relative size-16 shrink-0 rounded-full bg-white p-1 border-2 border-white cursor-pointer active:scale-90 transition-transform shadow-[0_0_20px_rgba(245,158,11,0.3)] hover:shadow-[0_0_30px_rgba(245,158,11,0.5)]"
         >
-          {/* Halo Neón Dorado Detrás */}
           <div className="absolute -inset-1 rounded-full bg-gradient-to-tr from-amber-500 via-yellow-400 to-amber-500 opacity-70 blur-xs animate-pulse-glow-gold z-[-1]"></div>
 
           <div className="w-full h-full rounded-full overflow-hidden bg-slate-50 border border-amber-100 shadow-inner flex items-center justify-center">
-            <img src={guidance.sprite} alt="Corgi Companion" className="w-full h-full object-cover scale-[1.08] origin-center" />
+            {/* Profesor de Cambridge en la esquina listo para asistir */}
+            <img src={CORGI_SPRITES.smart} alt="Corgi Companion" className="w-full h-full object-cover scale-[1.08]" />
           </div>
-
-          {/* Notificación roja de tip nuevo */}
-          {hasNewTip && !isOpen && (
-            <span className="absolute top-0 right-0 size-3 bg-rose-500 border-2 border-white rounded-full animate-ping"></span>
-          )}
         </button>
 
       </div>

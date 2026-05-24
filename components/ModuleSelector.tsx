@@ -337,6 +337,7 @@ const ModuleSelector: React.FC<Props> = ({ onSelect, onOpenTutor, onOpenUserHub 
       <div className="p-6 space-y-10 animate-in fade-in duration-500">
         
         <button 
+          id="tour-tutor-btn"
           onClick={isPremium ? onOpenTutor : undefined} 
           className={`w-full ultra-rounded p-6 text-left shadow-xl group relative overflow-hidden border border-white/30 scale-up-reactive transition-all ${
             isPremium 
@@ -365,7 +366,7 @@ const ModuleSelector: React.FC<Props> = ({ onSelect, onOpenTutor, onOpenUserHub 
           </div>
         </button>
 
-        <div className="space-y-4">
+        <div id="tour-modules-list" className="space-y-4">
           <h2 className="text-lg font-black text-slate-800 px-1">Diccionarios Base</h2>
           <div className="space-y-3">
             {MODULES_INFO.map(mod => (
@@ -374,7 +375,7 @@ const ModuleSelector: React.FC<Props> = ({ onSelect, onOpenTutor, onOpenUserHub 
           </div>
         </div>
 
-        <div className="pt-4 space-y-4">
+        <div id="tour-custom-list" className="pt-4 space-y-4">
           <div className="px-1 flex justify-between items-center">
             <h2 className="text-lg font-black text-slate-800">{course2Name}</h2>
             <button onClick={() => setIsEditingCourse(!isEditingCourse)} className="p-2 bg-white text-slate-400 rounded-lg shadow-sm border border-slate-100 hover:text-slate-600 transition-colors">
@@ -409,7 +410,7 @@ const ModuleSelector: React.FC<Props> = ({ onSelect, onOpenTutor, onOpenUserHub 
         </div>
 
         <div className="pt-8 border-t border-slate-200">
-          <div className="glass-card rounded-[2rem] p-5 flex items-center justify-between shadow-sm border border-slate-100">
+          <div id="tour-backup-card" className="glass-card rounded-[2rem] p-5 flex items-center justify-between shadow-sm border border-slate-100">
             <div className="flex items-center gap-4">
               <div className="size-11 rounded-2xl bg-indigo-50 flex items-center justify-center border border-indigo-100">
                 <span className="material-symbols-outlined text-indigo-600 text-2xl" style={{ fontVariationSettings: "'FILL' 1" }}>cloud_done</span>
