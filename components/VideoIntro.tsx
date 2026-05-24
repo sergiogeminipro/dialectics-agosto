@@ -67,7 +67,7 @@ const VideoIntro: React.FC<Props> = ({ onFinish }) => {
       <video
         ref={videoRef}
         src="/Video_Project_Dialectics_Corgi.mp4"
-        className="absolute inset-0 w-full h-full object-cover z-[1000]"
+        className="absolute inset-0 w-full h-full object-contain z-[1000] bg-black"
         playsInline
         onEnded={finishWithTransition}
         onTimeUpdate={handleTimeUpdate}
