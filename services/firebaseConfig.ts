@@ -7,7 +7,7 @@ import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check';
 
 
 const firebaseConfig = {
-    apiKey: (import.meta as any).env.VITE_FIREBASE_API_KEY || "AIzaSyDGgWMw6GcU0wZrCjZUL_G7B_TTyBW8zV0",
+    apiKey: (import.meta as any).env.VITE_FIREBASE_API_KEY,
     authDomain: "dialectics-idiomas.firebaseapp.com",
     projectId: "dialectics-idiomas",
     storageBucket: "dialectics-idiomas.firebasestorage.app",
