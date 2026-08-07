@@ -1,0 +1,39 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+server/node_modules/
+server/node_modules.partial-*/
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Backup folders
+version_snapshots/*.zip
+DOC APP/
+dialectics idiomas v1/
+Dialectics idiomas/
+stitch_english_learning_home.zip
+stitch_english_learning_home/
+stitch_unzipped/
+
+# Keys and Secrets
+.env
+.env.*

@@ -1,0 +1,236 @@
+@import "tailwindcss";
+
+@theme {
+  /* Mapeo del color Slate-50 al fondo limpio Slate-50 */
+  --color-slate-50: #f8fafc;
+  --color-slate-100: #f1f5f9;
+  --color-slate-200: #e2e8f0;
+  
+  /* Mapeo de Indigo al color de marca principal del Stitch unzipped (#5c4ef2) */
+  --color-indigo-50: #F3F0FF;
+  --color-indigo-100: #E9E7FF;
+  --color-indigo-200: #D3CEFF;
+  --color-indigo-500: #7E73FF;
+  --color-indigo-600: #5c4ef2; /* Primary Indigo de los diseños */
+  --color-indigo-700: #2a19e6; /* Accent Dark Indigo */
+  --color-indigo-800: #1b0fb3;
+  --color-indigo-900: #11097e;
+  --color-indigo-950: #080447;
+
+  /* Mapeo de Emerald al Mint pastel de los diseños */
+  --color-emerald-50: #F0FDF4;
+  --color-emerald-500: #10B981;
+  --color-emerald-600: #059669;
+
+  /* Mapeo de Rose al Rose/Red pastel */
+  --color-rose-50: #fff1f2;
+  --color-rose-500: #fb7185; /* Accent Rose */
+  --color-rose-600: #f43f5e;
+  
+  /* Colores de Módulos del selector de Stitch */
+  --color-module-blue: #bae6fd;
+  --color-module-mint: #bbf7d0;
+  --color-module-lavender: #e9d5ff;
+  --color-module-peach: #ffedd5;
+  
+  /* Sobreescritura de colores base para botones del selector */
+  --color-blue-600: rgba(186, 230, 253, 0.7);     /* Mod 1 - Sky Blue */
+  --color-emerald-600: rgba(187, 247, 208, 0.7);  /* Mod 2 - Mint */
+  --color-purple-600: rgba(233, 213, 255, 0.7);   /* Mod 3 - Lavender */
+  --color-orange-600: rgba(255, 237, 213, 0.7);   /* Mod 4 - Soft Peach */
+  --color-rose-600: rgba(255, 214, 232, 0.7);     /* Mod 5 - Soft Rose */
+
+  /* Acentos de Stitch unzipped */
+  --color-accent-orange: #f97316;
+  --color-accent-rose: #fb7185;
+  --color-accent-indigo: #6366f1;
+  --color-accent-amber: #f59e0b;
+}
+
+body { 
+  background-color: #f8fafc;
+  background-image: radial-gradient(#e2e8f0 1.2px, transparent 1.2px);
+  background-size: 24px 24px;
+  color: #1e293b;
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.glass-card {
+  background: rgba(255, 255, 255, 0.9) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.5) !important;
+}
+
+.ultra-rounded {
+  border-radius: 2.2rem !important;
+}
+
+.premium-shadow {
+  box-shadow: 
+    0 10px 25px -5px rgba(15, 23, 42, 0.04),
+    0 8px 10px -6px rgba(15, 23, 42, 0.04),
+    0 -4px 12px -2px rgba(15, 23, 42, 0.01) !important;
+}
+
+.icon-halo {
+  filter: blur(20px);
+  background: rgba(92, 78, 242, 0.15);
+}
+
+.ai-gradient {
+  background: linear-gradient(135deg, #5c4ef2 0%, #80CED7 100%) !important;
+}
+
+.ai-glow {
+  box-shadow: 0 0 20px rgba(92, 78, 242, 0.3) !important;
+}
+
+.hide-scrollbar::-webkit-scrollbar { display: none; }
+.hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* Estilos para el texto de la historia */
+.word-unit { 
+  display: inline-flex; 
+  flex-direction: column; 
+  align-items: center; 
+  vertical-align: top; 
+  margin: 0 0.1rem;
+  min-width: 1ch;
+  line-height: 1.1;
+}
+.word-text {
+  font-weight: 600;
+  color: #0f172a;
+  font-size: 1.15rem;
+}
+.word-pron { 
+  font-size: 0.65rem; 
+  color: #5c4ef2; 
+  font-family: 'Plus Jakarta Sans', sans-serif; 
+  margin-top: 2px;
+  height: 0.9rem;
+  opacity: 0.8;
+  font-weight: 700;
+}
+.word-divider {
+  width: 80%;
+  height: 1px;
+  background-color: #cbd5e1;
+  margin: 1px 0;
+}
+.sentence-active {
+  background-color: rgba(92, 78, 242, 0.08);
+  border-radius: 6px;
+}
+
+/* ─── EFECTOS DE ILUMINACIÓN Y ANIMACIONES GLOW NEÓN ─── */
+
+@keyframes pulse-glow-blue {
+  0%, 100% {
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.25), 0 0 4px rgba(56, 189, 248, 0.15);
+    border-color: rgba(56, 189, 248, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 24px rgba(56, 189, 248, 0.6), 0 0 10px rgba(56, 189, 248, 0.35);
+    border-color: rgba(56, 189, 248, 0.8);
+  }
+}
+
+@keyframes pulse-glow-purple {
+  0%, 100% {
+    box-shadow: 0 0 12px rgba(167, 139, 250, 0.25), 0 0 4px rgba(167, 139, 250, 0.15);
+    border-color: rgba(167, 139, 250, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 24px rgba(167, 139, 250, 0.6), 0 0 10px rgba(167, 139, 250, 0.35);
+    border-color: rgba(167, 139, 250, 0.8);
+  }
+}
+
+@keyframes pulse-glow-gold {
+  0%, 100% {
+    box-shadow: 0 0 12px rgba(245, 158, 11, 0.25), 0 0 4px rgba(245, 158, 11, 0.15);
+    border-color: rgba(245, 158, 11, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 24px rgba(245, 158, 11, 0.6), 0 0 10px rgba(245, 158, 11, 0.35);
+    border-color: rgba(245, 158, 11, 0.8);
+  }
+}
+
+@keyframes loading-bar {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+@keyframes spin-slow {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.animate-spin-slow {
+  animation: spin-slow 8s linear infinite;
+}
+
+.animate-loading-bar {
+  animation: loading-bar 2.5s ease-in-out infinite;
+}
+
+.glow-blue-neon {
+  animation: pulse-glow-blue 3s infinite ease-in-out;
+}
+
+.glow-purple-neon {
+  animation: pulse-glow-purple 3s infinite ease-in-out;
+}
+
+.glow-gold-neon {
+  animation: pulse-glow-gold 3s infinite ease-in-out;
+}
+
+.animate-pulse-glow-gold {
+  animation: pulse-glow-gold 2s infinite ease-in-out;
+}
+
+.ease-out-back {
+  transition-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.scale-up-reactive {
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
+}
+
+.scale-up-reactive:hover {
+  transform: scale(1.02);
+}
+
+.scale-up-reactive:active {
+  transform: scale(0.97);
+}
+
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-6px) rotate(1.5deg);
+  }
+}
+
+.animate-float {
+  animation: float 4s ease-in-out infinite;
+}
+
+@keyframes fire-flicker {
+  0%, 100% { transform: scale(1) translateY(0) rotate(-2deg); opacity: 0.9; }
+  25% { transform: scale(1.1) translateY(-2px) rotate(2deg); opacity: 1; }
+  50% { transform: scale(1.05) translateY(-1px) rotate(-1deg); opacity: 0.95; }
+  75% { transform: scale(1.15) translateY(-3px) rotate(3deg); opacity: 1; }
+}
+
+.animate-fire {
+  animation: fire-flicker 1.2s infinite ease-in-out;
+  transform-origin: bottom center;
+}
