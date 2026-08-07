@@ -9,10 +9,18 @@ const __dirname = path.dirname(__filename);
 
 export default defineConfig(({ mode }) => {
     const env = loadEnv(mode, '.', '');
+    const aiProxyPort = env.VITE_AI_PROXY_PORT || env.AI_PROXY_PORT || '8787';
     return {
       server: {
         port: 3000,
         // host: '0.0.0.0',,
+        proxy: {
+          '/api/ai': {
+            target: `http://localhost:${aiProxyPort}`,
+            ws: true,
+            changeOrigin: true,
+          },
+        },
       },
       plugins: [
         react(),

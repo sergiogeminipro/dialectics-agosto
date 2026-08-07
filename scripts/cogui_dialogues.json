@@ -1,0 +1,238 @@
+[
+  {
+    "id": "selector-1",
+    "text": "¡Hello there! Soy Corgi, tu tutor personal de Cambridge. He diseñado este Tutor Maestro IA para que puedas charlar conmigo en inglés en tiempo real. No tengas pena, estoy aquí para guiarte paso a paso."
+  },
+  {
+    "id": "selector-2",
+    "text": "¿Cómo completar lecciones? Cada ejercicio completado suma a tu meta diaria y te otorga XP. Para completar una lección debes terminar un Drill gramatical sin errores, responder el cien por ciento de un Listening Quiz, completar una sesión de conversación en Voz, terminar un set de Escritura IA, o completar el dictado de una Historia."
+  },
+  {
+    "id": "selector-3",
+    "text": "¿Premium o Básico? Los usuarios Premium tienen acceso completo al Laboratorio IA: Chat, Voz en vivo, Listening y Escritura IA. Los usuarios Básicos estudian con tarjetas, escritura manual y dictado de historias. Ambas opciones dan XP y cuentan como lecciones."
+  },
+  {
+    "id": "selector-4",
+    "text": "Mira por aquí. Estos son tus Diccionarios Base. Están organizados de principiante a experto. Te sugiero iniciar en el Módulo 1 para calentar motores."
+  },
+  {
+    "id": "selector-5",
+    "text": "¿Tienes tu propio vocabulario? Fabuloso. En esta sección puedes crear Listas Personalizadas e importar palabras automáticamente desde texto, URL o Excel. Es tu espacio."
+  },
+  {
+    "id": "selector-6",
+    "text": "Un consejo de amigo: usa Snapshot Backup para descargar una copia de seguridad de tu racha y progreso. Así no pierdes tus logros si estudias desde otro dispositivo."
+  },
+  {
+    "id": "module-1",
+    "text": "Excelente elección. He dividido este módulo en Objetivos de veinticinco palabras. Así puedes avanzar sin presión y disfrutar el camino todos los días."
+  },
+  {
+    "id": "module-2",
+    "text": "Esta es la clave de todo. El Repaso General usa repetición espaciada. Te mostraré las palabras justo antes de que las olvides, para fijarlas mejor en tu memoria."
+  },
+  {
+    "id": "module-3",
+    "text": "¿Alguna palabra se te resiste? No te preocupes. El Repaso Especial se enfoca solo en tus palabras difíciles o en las que necesitas practicar al oído."
+  },
+  {
+    "id": "module-4",
+    "text": "Esta es la parte más divertida. Aquí generamos historias cortas con IA usando las palabras que estás aprendiendo hoy. Léelas, escúchalas e imita la pronunciación."
+  },
+  {
+    "id": "module-5",
+    "text": "Los módulos uno al cinco empiezan con las palabras más frecuentes del inglés. Al inicio verás más de doscientas palabras parecidas al español; eso te da confianza rápida, y tu tarea principal será reconocerlas al oído y pronunciarlas mejor."
+  },
+  {
+    "id": "global_tutor-1",
+    "text": "Es hora de hablar. Pulsa Iniciar Diálogo para practicar por voz. Analizaré tu pronunciación de forma amigable y te ayudaré a sonar más natural."
+  },
+  {
+    "id": "global_tutor-2",
+    "text": "El Laboratorio IA genera contenido dinámico usando el vocabulario del módulo que tengas seleccionado. Así practicas exactamente las palabras que estás aprendiendo hoy."
+  },
+  {
+    "id": "global_tutor-3",
+    "text": "¿Te quedaste sin palabras? Tranquilo. Usa las Sugerencias Rápidas para elegir temas divertidos o preguntas de gramática cuando quieras romper el hielo."
+  },
+  {
+    "id": "user_hub-1",
+    "text": "Tu esfuerzo da frutos. Aquí puedes ver tu nivel actual y la experiencia que has acumulado estudiando. Cada lección te hace avanzar."
+  },
+  {
+    "id": "user_hub-2",
+    "text": "Mantén encendida tu racha de estudio. Esta tarjeta muestra cuántos días seguidos has practicado. Solo necesitas estudiar un poco al día para conservarla."
+  },
+  {
+    "id": "user_hub-3",
+    "text": "Este calendario registra tus días de práctica de las últimas semanas. Verlo lleno de color ayuda a mantener la motivación."
+  },
+  {
+    "id": "user_hub-4",
+    "text": "Tú marcas el ritmo. En metas diarias puedes ajustar cuántas palabras nuevas o lecciones quieres completar cada día."
+  },
+  {
+    "id": "progress-1",
+    "text": "Aquí puedes ver tu progreso. Te muestro las palabras difíciles, medias, fáciles y nuevas. Así sabes qué necesita más atención hoy."
+  },
+  {
+    "id": "settings-1",
+    "text": "Aquí configuras tu experiencia de estudio. Puedes cambiar la dirección de las tarjetas, activar el audio automático y ajustar los intervalos de repetición espaciada."
+  },
+  {
+    "id": "editor-1",
+    "text": "Bienvenido al Editor. Tienes dos pestañas: Vocabulario para gestionar palabras, e Historias para ver y editar los relatos creados."
+  },
+  {
+    "id": "editor-2",
+    "text": "Aquí ves todas tus palabras. Usa el lápiz para editar una palabra, o Nueva Palabra para añadir vocabulario con traducción, pronunciación, emoji o imagen."
+  },
+  {
+    "id": "editor-3",
+    "text": "Generar con IA te ayuda a extraer vocabulario desde un tema, archivo, PDF o URL. Es una forma rápida de crear material de estudio."
+  },
+  {
+    "id": "editor-4",
+    "text": "En el Importador puedes pegar una lista simple, por ejemplo palabra guion traducción. La app analiza el formato y muestra una vista previa antes de guardar."
+  },
+  {
+    "id": "editor-5",
+    "text": "En Historias puedes ver, editar y eliminar relatos generados por IA. También puedes añadir historias propias o importarlas."
+  },
+  {
+    "id": "stories-1",
+    "text": "Esta sección tiene historias creadas para ti. Puedes leer y escuchar relatos breves que integran las palabras de tu módulo."
+  },
+  {
+    "id": "ai_lab-1",
+    "text": "Bienvenido al Laboratorio IA. Aquí la inteligencia artificial genera contenido usando las palabras de tu módulo activo para que aprendas en contexto real."
+  },
+  {
+    "id": "ai_lab-2",
+    "text": "Las lecciones Premium con IA, como Chat, Voz, Listening y Escritura, analizan tus respuestas interactivamente y consumen créditos. Las lecciones básicas no usan créditos de IA. Ambas dan experiencia."
+  },
+  {
+    "id": "ai_lab-3",
+    "text": "El Chat IA es tu conversación libre conmigo. Puedes preguntar gramática, pedir correcciones o practicar inglés sin miedo."
+  },
+  {
+    "id": "ai_lab-4",
+    "text": "El modo Voz en Vivo sirve para practicar pronunciación en tiempo real. Hablas conmigo y recibes ayuda sobre fluidez, entonación y precisión."
+  },
+  {
+    "id": "ai_lab-5",
+    "text": "Listening entrena tu comprensión auditiva. Escuchas diálogos, cuentos o discursos adaptados a tu nivel y respondes preguntas."
+  },
+  {
+    "id": "ai_lab-6",
+    "text": "Escritura IA te permite practicar redacción en inglés. Yo evalúo gramática, vocabulario y coherencia, y te doy feedback personalizado."
+  },
+  {
+    "id": "ai_lab-7",
+    "text": "El análisis de pronunciación te ayuda a detectar qué sonidos mejorar para hablar con más claridad y confianza."
+  },
+  {
+    "id": "ai_lab-8",
+    "text": "En Drill primero ves la estructura maestra. La fórmula te muestra cómo se arma la frase para que no memorices a ciegas."
+  },
+  {
+    "id": "ai_lab-9",
+    "text": "Luego transformas la oración en afirmativa, negativa, pregunta y respuestas. Si completas el Drill correctamente, ganas experiencia y se cuenta como clase."
+  },
+  {
+    "id": "ai_lab-10",
+    "text": "En Voz puedes pedir guía mientras hablas. El tutor usa la clase y tus módulos elegidos para hacer una práctica más personalizada."
+  },
+  {
+    "id": "ai_lab-11",
+    "text": "En Listening puedes crear diálogo, cuento o discurso. Después escuchas el audio, puedes mostrar el texto si lo necesitas y respondes preguntas de comprensión para ganar experiencia."
+  },
+  {
+    "id": "ai_lab-12",
+    "text": "Las sugerencias rápidas sirven para pedir explicaciones, más ejemplos de estructura o ayuda cuando te quedas bloqueado."
+  },
+  {
+    "id": "flashcards-1",
+    "text": "Este es el Repaso General. Aquí estudias una palabra a la vez: primero intentas reconocerla, luego destapas la respuesta y decides cómo te fue."
+  },
+  {
+    "id": "flashcards-2",
+    "text": "Pulsa Mostrar Respuesta cuando ya hayas intentado recordar la palabra. Si prefieres, también puedes tocar la tarjeta para voltearla."
+  },
+  {
+    "id": "flashcards-3",
+    "text": "Este botón de oído marca palabras que no identificas bien al escuchar. Luego podrás repasarlas en Escucha o en el Reproductor Especial."
+  },
+  {
+    "id": "flashcards-4",
+    "text": "Estos botones reproducen la palabra en diferentes velocidades. Úsalos para oír la pronunciación lenta, media y normal antes de calificarte."
+  },
+  {
+    "id": "flashcards-5",
+    "text": "Al final eliges Difícil, Medio o Fácil. También puedes deslizar la tarjeta. Esa calificación organiza tus repasos futuros y te ayuda a ganar progreso cuando completas la sesión."
+  },
+  {
+    "id": "player-1",
+    "text": "Este es el Reproductor. Está pensado para estudiar vocabulario cuando no puedes mirar la pantalla: trabajando, en el transporte, caminando o incluso antes de dormir."
+  },
+  {
+    "id": "player-2",
+    "text": "Usa play, pausa, anterior y siguiente como un reproductor normal. La app dice la palabra, repite la pronunciación y luego muestra la traducción."
+  },
+  {
+    "id": "player-3",
+    "text": "Desde aquí puedes marcar una palabra como difícil o como foco de escucha. Así preparas repasos especiales sin interrumpir tu rutina."
+  },
+  {
+    "id": "player-4",
+    "text": "Cada vuelta por el reproductor refuerza memoria auditiva. Es perfecto para quien no encuentra un espacio formal para estudiar vocabulario."
+  },
+  {
+    "id": "exercises-1",
+    "text": "Esta es la práctica de escritura. Aquí pasas de reconocer palabras a producirlas tú mismo, que es un paso clave para usarlas en conversación."
+  },
+  {
+    "id": "exercises-2",
+    "text": "Puedes practicar todo el vocabulario o enfocarte solo en palabras difíciles. Si vas corto de tiempo, el modo Difíciles es el más directo."
+  },
+  {
+    "id": "exercises-3",
+    "text": "Hay tres formas: traducir a español, traducir a inglés y dictado. El dictado es ideal para unir oído, memoria y escritura."
+  },
+  {
+    "id": "exercises-4",
+    "text": "Aquí ves tus puntos de la sesión. Cada respuesta correcta suma, y completar una ronda de escritura también aporta experiencia a tu progreso diario."
+  },
+  {
+    "id": "multiplayer-1",
+    "text": "Clases es el modo para estudiar con otras personas. Es una función premium pensada para profesor y estudiante, o para grupos pequeños."
+  },
+  {
+    "id": "multiplayer-2",
+    "text": "Crear Sala te convierte en anfitrión. Tu pantalla guía la clase y los demás siguen el recorrido que tú controles."
+  },
+  {
+    "id": "multiplayer-3",
+    "text": "Entrar como Estudiante sirve para unirte con un código. En ese modo puedes escuchar y seguir la sesión compartida."
+  },
+  {
+    "id": "selection-1",
+    "text": "Antes de entrar al Tutor IA eliges uno o varios módulos estudiados. El laboratorio usará esas palabras para saber qué vocabulario conoces."
+  },
+  {
+    "id": "selection-2",
+    "text": "Puedes combinar módulos. Por ejemplo, si eliges Módulo uno y Módulo dos, el Drill, la Voz y el Listening intentarán usar vocabulario de esos módulos."
+  },
+  {
+    "id": "selection-3",
+    "text": "Cuando termines de elegir módulos, pulsa Siguiente. Así pasas a escoger la estructura gramatical que quieres entrenar."
+  },
+  {
+    "id": "grammar_selection-1",
+    "text": "Estas son las clases de gramática. Cada clase enseña una estructura: afirmativa, negativa, pregunta, respuesta corta y respuesta larga."
+  },
+  {
+    "id": "grammar_selection-2",
+    "text": "Empezar Clase prepara el laboratorio. Allí podrás hacer Drill, practicar con Voz y crear ejercicios de Listening con preguntas."
+  }
+]

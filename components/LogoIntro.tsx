@@ -83,9 +83,9 @@ const LogoIntro: React.FC<Props> = ({ onFinish }) => {
 
           <div className="relative z-10 flex flex-col items-center gap-4">
             <img
-              src="/corgi_head_avatar.png"
-              alt="Dialectics"
-              className="w-20 h-20 object-contain filter drop-shadow-[0_0_15px_rgba(99,102,241,0.5)] animate-float"
+              src="/corgi_assets/cabezas_expresiones/corgi_cabeza_sonrisa_amigable.png"
+              alt="Dialectics Avatar"
+              className="w-20 h-20 object-contain filter drop-shadow-[0_0_15px_rgba(99,102,241,0.5)] animate-float text-transparent"
             />
             <p className="text-white/50 text-xs font-bold uppercase tracking-widest">
               Toca para continuar

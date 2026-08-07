@@ -350,14 +350,14 @@ const EditorView: React.FC<Props> = ({
   }
 
   return (
-    <div className="flex flex-col h-full bg-slate-50 animate-in fade-in duration-500">
+    <div id="tour-editor-container" className="flex flex-col h-full bg-slate-50 animate-in fade-in duration-500">
       <div className="bg-white border-b sticky top-0 z-20 shadow-sm shrink-0">
         <div className="flex items-center gap-4 p-4 h-14">
            <button onClick={onBack} className="text-slate-400 p-2 hover:bg-slate-50 rounded-full transition-colors"><Icon name="arrow-left" /></button>
            <h2 className="text-lg font-black text-slate-800 flex-1">Editor</h2>
-           <div className="flex bg-slate-100 p-1 rounded-xl">
+           <div id="tour-editor-tabs" className="flex bg-slate-100 p-1 rounded-xl">
               <button onClick={() => setActiveTab('vocab')} className={`px-4 py-1.5 rounded-lg text-[11px] font-black transition-all ${activeTab === 'vocab' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-400'}`}>Vocab</button>
-              <button onClick={() => setActiveTab('stories')} className={`px-4 py-1.5 rounded-lg text-[11px] font-black transition-all ${activeTab === 'stories' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-400'}`}>Historias</button>
+              <button id="tour-editor-stories" onClick={() => setActiveTab('stories')} className={`px-4 py-1.5 rounded-lg text-[11px] font-black transition-all ${activeTab === 'stories' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-400'}`}>Historias</button>
            </div>
         </div>
         <div className="px-4 flex flex-col gap-3 pb-4">
@@ -366,7 +366,7 @@ const EditorView: React.FC<Props> = ({
                  <Icon name="magnifying-glass" className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 text-[10px]" />
                  <input className="w-full bg-slate-50 border-none rounded-xl pl-9 pr-4 py-2.5 text-xs font-bold outline-none focus:ring-1 focus:ring-indigo-100" placeholder="Buscar..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
               </div>
-              <div className="flex gap-1 shrink-0">
+              <div id="tour-editor-import" className="flex gap-1 shrink-0">
                  <button onClick={() => handleExportData('csv')} className="w-10 h-10 bg-indigo-50 text-indigo-700 rounded-xl flex items-center justify-center border border-indigo-100 shadow-sm hover:bg-indigo-100 transition-colors" title="Exportar CSV"><Icon name="file-csv" /></button>
                  <button onClick={() => handleExportData('excel')} className="w-10 h-10 bg-emerald-50 text-emerald-700 rounded-xl flex items-center justify-center border border-emerald-100 shadow-sm hover:bg-emerald-100 transition-colors" title="Exportar Excel"><Icon name="file-excel" /></button>
                  <button onClick={() => setMode('import')} className="w-10 h-10 bg-slate-50 text-slate-600 rounded-xl flex items-center justify-center border border-slate-200 shadow-sm hover:bg-slate-100 transition-colors" title="Importar Contenido"><Icon name="file-import" /></button>
@@ -375,6 +375,7 @@ const EditorView: React.FC<Props> = ({
            </div>
            {activeTab === 'vocab' && (
               <button 
+                id="tour-editor-ai-gen"
                 onClick={() => {
                   if (isPremium) setMode('ai_generator');
                   else alert("El generador de vocabulario con IA requiere el Plan Premium.");
@@ -389,10 +390,10 @@ const EditorView: React.FC<Props> = ({
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4 space-y-2 pb-24">
+      <div id="tour-editor-word-list" className="flex-1 overflow-y-auto p-4 space-y-2 pb-24">
          {activeTab === 'vocab' ? filteredWords.map(w => (
            <div key={w.id} className="bg-white p-3 rounded-2xl flex items-center gap-3 border border-slate-100 shadow-sm group hover:border-indigo-200 transition-all">
-              <div className="w-11 h-11 bg-slate-50 rounded-xl flex items-center justify-center text-xl shrink-0 overflow-hidden shadow-inner">
+              <div className="w-14 h-14 bg-slate-50 rounded-xl flex items-center justify-center text-3xl shrink-0 overflow-hidden shadow-inner">
                 {w.img.includes('http') || w.img.includes('data:') ? <img src={w.img} className="w-full h-full object-cover" alt={w.en} /> : w.img}
               </div>
               <div className="flex-1 min-w-0">

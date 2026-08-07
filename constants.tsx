@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { Word, SRSItem } from './types';
 
@@ -9,103 +8,89 @@ export const Icon = ({ name, className = "" }: { name: string; className?: strin
 );
 
 export const COMMON_EMOJIS = [
-  // Caras y Emociones
   "😀", "😎", "🤔", "💡", "🚀", "🔥", "⚠️", "✅", "❌", "❤️", "🤩", "🥳", "😱", "😴", "😇", "🤓", "🤯", "🤖", "👽", "👻",
-  // Objetos y Trabajo
   "💼", "🎓", "🏠", "💻", "💰", "⏰", "📅", "📝", "📞", "📦", "🛒", "🛠️", "🔑", "📚", "🖊️", "📁", "🗄️", "📏", "✂️", "🔨",
-  // Animales y Naturaleza
   "🐶", "🐱", "🦁", "🦊", "🐘", "🐢", "🐧", "🦉", "🦋", "🐝", "🌲", "🍀", "🌍", "🌈", "☀️", "🌙", "⭐", "🌊", "❄️", "🔥",
-  // Comida y Bebida
   "🍕", "🍔", "🍎", "🍓", "🍦", "🍫", "☕", "🍺", "🍷", "🍹", "🍱", "🥪", "🍰", "🍩", "🍪", "🍿", "🥗", "🥑", "🥦", "🥨",
-  // Actividades y Viajes
   "⚽", "🎵", "🚗", "✈️", "🚢", "🚲", "🎨", "🎭", "🎤", "🎬", "🎸", "🎮", "🏎️", "🏐", "🏀", "⛳", "🧗", "🏃", "🧳", "🗺️",
-  // Símbolos
   "➕", "➖", "➗", "✖️", "❓", "❗", "🔄", "♾️", "🆔", "💯", "🔔", "🔇", "📡", "🔋", "🔌", "🛡️", "🔗", "⛓️", "🔭", "🔬"
 ];
-
-// ─── Taxonomía de Categorías ─────────────────────────────────────────────────
 
 export const VOCABULARY_TAXONOMY = {
   grupo1: {
     label: "Vida Cotidiana y Social",
     emoji: "🏠",
-    color: "bg-blue-600",
+    color: "bg-[#e0f2fe]", // sky-100
     subcategories: [
-      { id: "g1_familia",       label: "Familia y Amigos",         emoji: "👨‍👩‍👧" },
-      { id: "g1_casa",          label: "En casa",                  emoji: "🛋️" },
-      { id: "g1_ciudad",        label: "En la ciudad",             emoji: "🏙️" },
-      { id: "g1_comida",        label: "Comida y Bebida",          emoji: "🍽️" },
-      { id: "g1_comunicacion",  label: "Comunicación",             emoji: "💬" },
-      { id: "g1_restaurante",   label: "Salidas a comer",          emoji: "🍴" },
-      { id: "g1_caracter",      label: "Carácter",                 emoji: "🧠" },
-      { id: "g1_emociones",     label: "Sentimientos y Emociones", emoji: "❤️" },
-      { id: "g1_cuerpo",        label: "Cuerpo humano",            emoji: "🫀" },
-      { id: "g1_ropa",          label: "Ropa y Accesorios",        emoji: "👗" },
+      { id: "g_familia",                   label: "Familia y Amigos",         emoji: "👨‍👩‍👧" },
+      { id: "g_hogar_y_muebles",           label: "En casa (Hogar y Muebles)", emoji: "🛋️" },
+      { id: "g_ciudad_y_transporte",       label: "Ciudad y Transporte",       emoji: "🏙️" },
+      { id: "g_comidas",                   label: "Comidas y Bebidas",        emoji: "🍽️" },
+      { id: "g_rutina_diaria",             label: "Rutina Diaria",            emoji: "⏰" },
+      { id: "g_partes_del_dia",            label: "Partes del Día",           emoji: "🌤️" },
+      { id: "g_ropa_y_accesorios",         label: "Ropa y Accesorios",        emoji: "👗" },
+      { id: "g_cuerpo_humano",             label: "Cuerpo Humano",            emoji: "🫀" },
+      { id: "g_emociones_y_sentimientos",  label: "Sentimientos y Emociones", emoji: "❤️" },
     ],
   },
   grupo2: {
     label: "Profesional y Académico",
     emoji: "💼",
-    color: "bg-indigo-600",
+    color: "bg-[#e0e7ff]", // indigo-100
     subcategories: [
-      { id: "g2_escuela",       label: "Escuela y Universidad",    emoji: "🎓" },
-      { id: "g2_empleo",        label: "Servicio y Empleo",        emoji: "🔧" },
-      { id: "g2_entrevista",    label: "Entrevista de trabajo",    emoji: "🤝" },
-      { id: "g2_negocios",      label: "Negocios y Finanzas",      emoji: "📈" },
-      { id: "g2_ley",           label: "Ley y Orden",              emoji: "⚖️" },
-      { id: "g2_politica",      label: "Política y Gobierno",      emoji: "🏛️" },
+      { id: "g_profesiones_y_oficios",     label: "Profesiones y Oficios",    emoji: "💼" },
+      { id: "g_escuela_y_educacion",       label: "Escuela y Educación",       emoji: "🎓" },
+      { id: "g_economia_y_dinero",         label: "Economía y Dinero",        emoji: "💵" },
+      { id: "g_tecnologia_e_internet",     label: "Tecnología e Internet",    emoji: "💻" },
     ],
   },
   grupo3: {
     label: "Estilo de Vida y Viajes",
     emoji: "✈️",
-    color: "bg-emerald-600",
+    color: "bg-[#d1fae5]", // emerald-100
     subcategories: [
-      { id: "g3_viajes",        label: "Viajes",                   emoji: "🧳" },
-      { id: "g3_compras",       label: "De compras",               emoji: "🛍️" },
-      { id: "g3_tecnologia",    label: "Tecnología",               emoji: "💻" },
-      { id: "g3_hobbies",       label: "Actividades e Intereses",  emoji: "🎯" },
-      { id: "g3_cine",          label: "Cine y Teatro",            emoji: "🎬" },
-      { id: "g3_musica",        label: "Música",                   emoji: "🎵" },
-      { id: "g3_deporte",       label: "Deporte",                  emoji: "⚽" },
-      { id: "g3_celebraciones", label: "Celebraciones",            emoji: "🎉" },
-      { id: "g3_estilo_vida",   label: "Estilos de vida",          emoji: "🌿" },
+      { id: "g_viajes_y_turismo",          label: "Viajes y Turismo",         emoji: "🧳" },
+      { id: "g_hobbies_y_pasatiempos",     label: "Hobbies y Pasatiempos",    emoji: "🎯" },
+      { id: "g_deportes_y_ejercicio",      label: "Deportes y Ejercicio",     emoji: "⚽" },
     ],
   },
   grupo4: {
     label: "Ciencia, Naturaleza y Tiempo",
     emoji: "🔬",
-    color: "bg-amber-600",
+    color: "bg-[#fef3c7]", // amber-100
     subcategories: [
-      { id: "g4_espacio",       label: "Espacio y ciencia",        emoji: "🚀" },
-      { id: "g4_ambiente",      label: "El medio ambiente",        emoji: "♻️" },
-      { id: "g4_salud",         label: "Salud y Medicina",         emoji: "⚕️" },
-      { id: "g4_clima",         label: "Tiempo y Clima",           emoji: "🌤️" },
-      { id: "g4_geografia",     label: "Geografía física",         emoji: "🗺️" },
-      { id: "g4_animales",      label: "Animales",                 emoji: "🦁" },
-      { id: "g4_plantas",       label: "Plantas",                  emoji: "🌿" },
-      { id: "g4_tiempo",        label: "Todo sobre el tiempo",     emoji: "⏰" },
+      { id: "g_animales",                  label: "Animales",                 emoji: "🦁" },
+      { id: "g_salud_y_medicina",          label: "Salud y Medicina",         emoji: "⚕️" },
+      { id: "g_clima_y_tiempo",            label: "Clima y Tiempo",           emoji: "🌤️" },
+      { id: "g_naturaleza_y_medioambiente",label: "Naturaleza y Medioambiente",emoji: "🌲" },
     ],
   },
   grupo5: {
-    label: "Gramática Práctica y Especializados",
-    emoji: "📚",
-    color: "bg-rose-600",
+    label: "Nuevas Temáticas y Expresiones",
+    emoji: "🌟",
+    color: "bg-[#fae8ff]", // fuchsia-100
     subcategories: [
-      { id: "g5_verbos",        label: "Top 100 Verbos",           emoji: "⚡" },
-      { id: "g5_adjetivos",     label: "Top 100 Adjetivos",        emoji: "🎨" },
-      { id: "g5_adverbios",     label: "Top 100 Adverbios",        emoji: "🔀" },
-      { id: "g5_conectores",    label: "Expresiones conectoras",   emoji: "🔗" },
-      { id: "g5_idioms",        label: "Modismos (Idioms)",        emoji: "💡" },
-      { id: "g5_slang",         label: "Argot (Slang)",            emoji: "😎" },
-      { id: "g5_conceptos",     label: "Conceptos teóricos",       emoji: "🧩" },
-      { id: "g5_avisos",        label: "Avisos y Señales",         emoji: "⚠️" },
-      { id: "g5_historia",      label: "Viaje al pasado",          emoji: "🏛️" },
+      { id: "g_trabajo_y_profesiones", label: "Trabajo y profesiones", emoji: "💼" },
+      { id: "g_arte_y_cultura", label: "Arte y cultura", emoji: "🎨" },
+      { id: "g_musica_e_instrumentos", label: "Música e instrumentos", emoji: "🎵" },
+      { id: "g_peliculas_y_cine", label: "Peliculas y cine", emoji: "🎬" },
+      { id: "g_fiesta_y_celebracion", label: "Fiesta y celebración", emoji: "🎉" },
+      { id: "g_politica_y_sociedad", label: "Politica y sociedad", emoji: "🏛️" },
+      { id: "g_direcciones_y_lugares", label: "Direcciones y lugares", emoji: "🗺️" },
+      { id: "g_expresiones_de_tiempo", label: "Expresiones de Tiempo", emoji: "⏳" },
+      { id: "g_verbos_de_movimiento", label: "Verbos de Movimiento", emoji: "🏃" },
+      { id: "g_verbos_de_comunicacion", label: "Verbos de Comunicación", emoji: "🗣️" },
+      { id: "g_adjetivos_de_personalidad", label: "Adjetivos de Personalidad", emoji: "🙂" },
+      { id: "g_adjetivos_de_apariencia", label: "Adjetivos de Apariencia", emoji: "👗" },
+      { id: "g__adjetivos_de_sentimientos", label: "Adjetivos de Sentimientos", emoji: "❤️" },
+      { id: "g_conectores_logicos", label: "conectores lógicos", emoji: "🔗" },
+      { id: "g_frases_de_supervivencia", label: "Frases de Supervivencia", emoji: "🆘" },
+      { id: "g_entrevista_laboral", label: "Entrevista laboral", emoji: "🤝" },
+      { id: "g_viaje_y_turismo", label: "Viaje y turismo", emoji: "✈️" },
+      { id: "g_presentacion", label: "Presentación", emoji: "👋" }
     ],
   },
 } as const;
-
-// ─── Utilidades de Categoría ─────────────────────────────────────────────────
 
 export type GroupKey = keyof typeof VOCABULARY_TAXONOMY;
 

@@ -82,9 +82,9 @@ const VideoIntro: React.FC<Props> = ({ onFinish }) => {
           {/* Logo superpuesto arriba */}
           <div className="absolute top-6 left-6 z-[1002] flex items-center gap-2 select-none">
             <img
-              src="/corgi_head_avatar.png"
+              src="/corgi_head_avatar.webp"
               alt="Dialectics"
-              className="w-9 h-9 object-contain filter drop-shadow-[0_0_8px_rgba(99,102,241,0.8)]"
+              className="w-9 h-9 object-contain filter drop-shadow-[0_0_8px_rgba(99,102,241,0.8)] text-transparent"
             />
             <span className="text-white font-black text-sm tracking-wide drop-shadow-lg">
               Dialectics <span className="text-amber-400">Idioms</span>
@@ -127,10 +127,10 @@ const VideoIntro: React.FC<Props> = ({ onFinish }) => {
           <div className="relative z-10 flex flex-col items-center gap-4">
             <div className="relative">
               <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-indigo-500 via-amber-400 to-cyan-400 opacity-50 blur-sm animate-spin" style={{ animationDuration: '4s' }} />
-              <img
-                src="/corgi_head_avatar.png"
-                alt="Dialectics Corgi"
-                className="w-24 h-24 object-contain relative z-10 filter drop-shadow-[0_0_20px_rgba(99,102,241,0.6)]"
+              <img 
+                src="/corgi_assets/cabezas_expresiones/corgi_cabeza_sonrisa_amigable.png" 
+                alt="Dialectics Avatar" 
+                className="w-24 h-24 object-contain relative z-10 filter drop-shadow-[0_0_20px_rgba(99,102,241,0.6)] text-transparent"
               />
             </div>
             <div className="text-center space-y-1">

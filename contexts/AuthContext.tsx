@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { onAuthChange, loginWithEmail, loginWithGoogle, registerWithEmail, logout as firebaseLogout, User } from '../services/authService';
-import { saveUserProfile, migrateLocalStorageToFirestore, initializeNewUser, getUserSubscription } from '../services/firestoreService';
+import { saveUserProfile, migrateLocalStorageToFirestore, initializeNewUser, getUserSubscription, updateUserSubscription } from '../services/firestoreService';
 import { UserSubscription } from '../types';
 
 interface AuthContextType {
@@ -33,7 +33,14 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
     const refreshSubscription = async () => {
         if (user) {
-            const sub = await getUserSubscription(user.uid);
+            let sub = await getUserSubscription(user.uid);
+            const email = (user.email || '').toLowerCase();
+            if (email === 'admin@dialectics-idiomas.com' || email.endsWith('@dialectics-admin.com')) {
+                sub = {
+                    tier: 'premium',
+                    status: 'active'
+                };
+            }
             setSubscription(sub);
         }
     };
@@ -51,7 +58,14 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
                     ).catch(e => console.error("Error in initializeNewUser:", e));
 
                     // Fetch subscription
-                    const sub = await getUserSubscription(firebaseUser.uid);
+                    let sub = await getUserSubscription(firebaseUser.uid);
+                    const email = (firebaseUser.email || '').toLowerCase();
+                    if (email === 'admin@dialectics-idiomas.com' || email.endsWith('@dialectics-admin.com')) {
+                        sub = {
+                            tier: 'premium',
+                            status: 'active'
+                        };
+                    }
                     setSubscription(sub);
 
                     // Save profile & try migration on every login
@@ -69,6 +83,35 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         });
         return unsubscribe;
     }, []);
+
+    // Escucha y procesa el retorno exitoso de Stripe Checkout (Client-side sync)
+    useEffect(() => {
+        const handleStripeCallback = async () => {
+            if (!user) return;
+            const params = new URLSearchParams(window.location.search);
+            if (params.get('checkout') === 'success') {
+                const tier = params.get('tier') as 'basic' | 'premium';
+                if (tier) {
+                    try {
+                        console.log(`Stripe success callback detected. Updating subscription to ${tier}...`);
+                        await updateUserSubscription(user.uid, {
+                            tier: tier,
+                            status: 'active'
+                        });
+                        const sub = await getUserSubscription(user.uid);
+                        setSubscription(sub);
+                        
+                        // Limpia los parámetros de la URL para estética y seguridad
+                        window.history.replaceState(null, '', window.location.origin);
+                    } catch (e) {
+                        console.error("Error updating subscription after Stripe checkout:", e);
+                    }
+                }
+            }
+        };
+
+        handleStripeCallback();
+    }, [user]);
 
     const translateError = (code: string): string => {
         const map: Record<string, string> = {

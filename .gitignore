@@ -8,6 +8,8 @@ pnpm-debug.log*
 lerna-debug.log*
 
 node_modules
+server/node_modules/
+server/node_modules.partial-*/
 dist
 dist-ssr
 *.local
@@ -24,9 +26,14 @@ dist-ssr
 *.sw?
 
 # Backup folders
+version_snapshots/*.zip
 DOC APP/
 dialectics idiomas v1/
 Dialectics idiomas/
 stitch_english_learning_home.zip
 stitch_english_learning_home/
 stitch_unzipped/
+
+# Keys and Secrets
+.env
+.env.*

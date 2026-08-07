@@ -2,6 +2,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Word, SRSItem } from '../types';
 import { Icon } from '../constants';
+import { RoomState, updateRoomState } from '../services/roomService';
 
 interface Props {
   words: Word[];
@@ -9,13 +10,90 @@ interface Props {
   onUpdateSRS: (wordId: string, difficulty: SRSItem['difficulty']) => void;
   onToggleListeningFocus: (wordId: string) => void;
   onBack: () => void;
+  roomState?: RoomState | null;
+  isHost?: boolean;
 }
 
-const PlayerSession: React.FC<Props> = ({ words, srsData, onUpdateSRS, onToggleListeningFocus, onBack }) => {
+const PlayerSession: React.FC<Props> = ({ words, srsData, onUpdateSRS, onToggleListeningFocus, onBack, roomState, isHost }) => {
   const [idx, setIdx] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [phase, setPhase] = useState<'snail' | 'slow' | 'normal' | 'es' | 'idle'>('idle');
   const activeRef = useRef(false);
+
+  // 1. Host sync effect
+  useEffect(() => {
+    if (isHost && roomState) {
+      updateRoomState(roomState.id, {
+        stateSync: {
+          ...roomState.stateSync,
+          playerIdx: idx,
+          playerIsPlaying: isPlaying,
+          playerPhase: phase
+        }
+      });
+    }
+  }, [idx, isPlaying, phase, isHost, roomState?.id]);
+
+  // 2. Guest sync effect
+  useEffect(() => {
+    if (!isHost && roomState?.stateSync) {
+      const sync = roomState.stateSync;
+      if (sync.playerIdx !== undefined && sync.playerIdx !== idx) setIdx(sync.playerIdx);
+      if (sync.playerIsPlaying !== undefined && sync.playerIsPlaying !== isPlaying) setIsPlaying(sync.playerIsPlaying);
+      if (sync.playerPhase !== undefined && sync.playerPhase !== phase) setPhase(sync.playerPhase);
+    }
+  }, [isHost, roomState?.stateSync]);
+
+  // 3. Guest Speech Synthesis Sync
+  const lastPlayedGuestPhaseRef = useRef<string>('');
+  useEffect(() => {
+    if (!isHost && roomState && phase !== 'idle' && phase !== lastPlayedGuestPhaseRef.current) {
+      lastPlayedGuestPhaseRef.current = phase;
+      const currentWord = words[idx];
+      if (currentWord) {
+        if (phase === 'snail') {
+          speak(currentWord.en, 'en-US', 0.35);
+        } else if (phase === 'slow') {
+          speak(currentWord.en, 'en-US', 0.65);
+        } else if (phase === 'normal') {
+          speak(currentWord.en, 'en-US', 1.0);
+        } else if (phase === 'es') {
+          speak(currentWord.es, 'es-ES', 1.0);
+        }
+      }
+    }
+  }, [phase, idx, isHost, roomState, words]);
+
+  // 4. Guest Cancel Audio Sync
+  useEffect(() => {
+    if (!isHost && roomState && !isPlaying) {
+      window.speechSynthesis.cancel();
+      setPhase('idle');
+    }
+  }, [isPlaying, isHost, roomState]);
+
+  // 5. Guest SRS / Listening Focus Sync
+  const lastSrsActionRef = useRef<number>(0);
+  useEffect(() => {
+    if (!isHost && roomState?.lastSrsAction) {
+      const { wordId, difficulty, timestamp } = roomState.lastSrsAction;
+      if (timestamp > lastSrsActionRef.current) {
+        lastSrsActionRef.current = timestamp;
+        onUpdateSRS(wordId, difficulty);
+      }
+    }
+  }, [isHost, roomState?.lastSrsAction, onUpdateSRS]);
+
+  const lastToggleListeningRef = useRef<number>(0);
+  useEffect(() => {
+    if (!isHost && roomState?.lastToggleListening) {
+      const { wordId, forceState, timestamp } = roomState.lastToggleListening;
+      if (timestamp > lastToggleListeningRef.current) {
+        lastToggleListeningRef.current = timestamp;
+        onToggleListeningFocus(wordId);
+      }
+    }
+  }, [isHost, roomState?.lastToggleListening, onToggleListeningFocus]);
 
   const getFemaleVoice = () => {
     const voices = window.speechSynthesis.getVoices();
@@ -78,6 +156,7 @@ const PlayerSession: React.FC<Props> = ({ words, srsData, onUpdateSRS, onToggleL
   };
 
   const toggle = () => {
+    if (roomState && !isHost) return;
     if (isPlaying) {
       setIsPlaying(false);
       activeRef.current = false;
@@ -92,17 +171,40 @@ const PlayerSession: React.FC<Props> = ({ words, srsData, onUpdateSRS, onToggleL
 
   const toggleHard = (e: React.MouseEvent) => {
     e.stopPropagation();
+    if (roomState && !isHost) return;
     const current = words[idx];
     if (!current) return;
     const isHard = srsData[current.id]?.difficulty === 'hard';
-    onUpdateSRS(current.id, isHard ? 'medium' : 'hard');
+    const newDifficulty = isHard ? 'medium' : 'hard';
+    onUpdateSRS(current.id, newDifficulty);
+    
+    if (isHost && roomState) {
+      updateRoomState(roomState.id, {
+        lastSrsAction: {
+          wordId: current.id,
+          difficulty: newDifficulty,
+          timestamp: Date.now()
+        }
+      });
+    }
   };
 
   const toggleListening = (e: React.MouseEvent) => {
     e.stopPropagation();
+    if (roomState && !isHost) return;
     const current = words[idx];
     if (!current) return;
     onToggleListeningFocus(current.id);
+    
+    if (isHost && roomState) {
+      updateRoomState(roomState.id, {
+        lastToggleListening: {
+          wordId: current.id,
+          forceState: !srsData[current.id]?.listeningFocus,
+          timestamp: Date.now()
+        }
+      });
+    }
   };
 
   useEffect(() => {
@@ -125,17 +227,20 @@ const PlayerSession: React.FC<Props> = ({ words, srsData, onUpdateSRS, onToggleL
   const isListeningFocus = srsData[current?.id]?.listeningFocus;
 
   return (
-    <div className="h-full flex flex-col bg-slate-900 text-white relative overflow-hidden">
+    <div id="tour-player-session" className="h-full flex flex-col bg-slate-900 text-white relative overflow-hidden">
       <div className={`absolute inset-0 transition-all duration-1000 ${phase === 'snail' ? 'bg-indigo-900/30' : phase === 'slow' ? 'bg-indigo-600/20' : phase === 'es' ? 'bg-emerald-600/20' : ''}`} />
       
       <div className="p-4 flex justify-between items-center z-10">
-        <button onClick={onBack} className="text-slate-500 p-2 hover:text-white transition-colors"><Icon name="arrow-left" /></button>
+        {roomState && !isHost ? <div className="w-8" /> : (
+          <button onClick={onBack} className="text-slate-500 p-2 hover:text-white transition-colors"><Icon name="arrow-left" /></button>
+        )}
         
-        <div className="flex items-center gap-2">
+        <div id="tour-player-markers" className={`flex items-center gap-2 ${roomState && !isHost ? 'pointer-events-none opacity-50' : ''}`}>
           <span className="font-mono text-[10px] font-black text-slate-500 uppercase tracking-widest mr-2">{idx + 1} / {words.length}</span>
           
           <button 
             onClick={toggleListening} 
+            disabled={roomState && !isHost}
             className={`w-10 h-10 rounded-full flex items-center justify-center transition-all ${isListeningFocus ? 'bg-indigo-500 text-white shadow-[0_0_15px_rgba(99,102,241,0.6)]' : 'bg-white/10 text-slate-500'}`}
             title="Marcar para Listening"
           >
@@ -144,6 +249,7 @@ const PlayerSession: React.FC<Props> = ({ words, srsData, onUpdateSRS, onToggleL
 
           <button 
             onClick={toggleHard} 
+            disabled={roomState && !isHost}
             className={`w-10 h-10 rounded-full flex items-center justify-center transition-all ${isHard ? 'bg-rose-500 text-white shadow-[0_0_15px_rgba(244,63,94,0.6)]' : 'bg-white/10 text-slate-500'}`}
             title={isHard ? "Quitar de difíciles" : "Marcar como difícil"}
           >
@@ -152,7 +258,7 @@ const PlayerSession: React.FC<Props> = ({ words, srsData, onUpdateSRS, onToggleL
         </div>
       </div>
 
-      <div className="flex-1 flex flex-col items-center justify-center p-8 text-center z-10">
+      <div id="tour-player-word" className="flex-1 flex flex-col items-center justify-center p-8 text-center z-10">
         <div className={`w-48 h-48 rounded-[3rem] flex items-center justify-center text-8xl mb-8 shadow-2xl border transition-all overflow-hidden relative group ${isListeningFocus ? 'bg-indigo-500/20 border-indigo-500/50' : 'bg-white/5 border-white/10'}`}>
           {current.img.includes('data:') || current.img.includes('http') ? <img src={current.img} className="w-full h-full object-cover" /> : <span className="group-hover:scale-110 transition-transform">{current.img}</span>}
           <div className="absolute top-4 right-4 flex gap-2">
@@ -169,12 +275,12 @@ const PlayerSession: React.FC<Props> = ({ words, srsData, onUpdateSRS, onToggleL
         <h3 className={`text-4xl font-bold text-emerald-400 transition-all duration-700 ${phase === 'es' ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}>{current.es}</h3>
       </div>
 
-      <div className="p-12 flex justify-center items-center gap-10 z-10">
-        <button onClick={() => { setIsPlaying(false); activeRef.current = false; setIdx(i => Math.max(0, i-1)); }} className="text-slate-600 hover:text-white transition-colors p-2"><Icon name="backward-step" className="text-2xl" /></button>
-        <button onClick={toggle} className={`w-20 h-20 rounded-full flex items-center justify-center shadow-2xl transition-all active:scale-95 ${isPlaying ? 'bg-rose-500 scale-110' : 'bg-indigo-500 ai-glow'}`}>
+      <div id="tour-player-controls" className={`p-12 flex justify-center items-center gap-10 z-10 ${roomState && !isHost ? 'pointer-events-none opacity-50' : ''}`}>
+        <button onClick={() => { if (roomState && !isHost) return; setIsPlaying(false); activeRef.current = false; setIdx(i => Math.max(0, i-1)); }} className="text-slate-600 hover:text-white transition-colors p-2"><Icon name="backward-step" className="text-2xl" /></button>
+        <button onClick={toggle} disabled={roomState && !isHost} className={`w-20 h-20 rounded-full flex items-center justify-center shadow-2xl transition-all active:scale-95 ${isPlaying ? 'bg-rose-500 scale-110' : 'bg-indigo-500 ai-glow'} ${roomState && !isHost ? 'pointer-events-none opacity-50' : ''}`}>
           <Icon name={isPlaying ? "pause" : "play"} className="text-2xl" />
         </button>
-        <button onClick={() => { setIsPlaying(false); activeRef.current = false; setIdx(i => (i + 1) % words.length); }} className="text-slate-600 hover:text-white transition-colors p-2"><Icon name="forward-step" className="text-2xl" /></button>
+        <button onClick={() => { if (roomState && !isHost) return; setIsPlaying(false); activeRef.current = false; setIdx(i => (i + 1) % words.length); }} className="text-slate-600 hover:text-white transition-colors p-2"><Icon name="forward-step" className="text-2xl" /></button>
       </div>
     </div>
   );

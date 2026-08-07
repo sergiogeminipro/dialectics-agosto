@@ -1,15 +1,15 @@
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { GoogleGenAI, LiveServerMessage, Modality, Blob } from '@google/genai';
-import { Icon } from '../constants';
+import { Icon, getAllSubcategories } from '../constants';
 
 import { Word, SRSItem } from '../types';
 import { DICTIONARY } from '../data/dictionary';
 import { GeminiService } from '../services/geminiService';
 import { useAuth } from '../contexts/AuthContext';
-import { saveAIChatHistory, getAIChatHistory, saveAIListeningExercise } from '../services/firestoreService';
+import { saveAIChatHistory, getAIChatHistory, saveAIListeningExercise, addLessonCompleted } from '../services/firestoreService';
 import { AIChatMessage, AIListeningExercise } from '../types';
-
+import { RoomState, updateRoomState } from '../services/roomService';
 
 interface GrammarLesson {
   id: string;
@@ -139,6 +139,10 @@ const GRAMMAR_PATH: GrammarLevel[] = [
 
 interface Props {
   onBack: () => void;
+  onSubViewChange?: (subView: string | null) => void;
+  externalSubView?: string | null;
+  roomState?: RoomState | null;
+  isHost?: boolean;
 }
 
 const FORMULA_COLORS = [
@@ -155,13 +159,75 @@ interface ChatMessage {
   text: string;
 }
 
-const AITutor: React.FC<Props> = ({ onBack }) => {
+const isWordMatch = (vocabWord: string, textWord: string): boolean => {
+  if (!vocabWord || !textWord) return false;
+  const vw = vocabWord.trim().toLowerCase();
+  const tw = textWord.trim().toLowerCase().replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?]/g,"");
+  if (!tw) return false;
+  if (vw === tw) return true;
+  
+  const suffixes = ['s', 'es', 'ed', 'ing', 'ies', 'd'];
+  for (const suf of suffixes) {
+    if (tw === vw + suf) return true;
+    if (vw.endsWith('y') && tw === vw.slice(0, -1) + 'ies') return true;
+    if (vw.endsWith('y') && tw === vw.slice(0, -1) + 'ied') return true;
+    if (vw.endsWith('e') && tw === vw + 'd') return true;
+    if (vw.endsWith('e') && tw === vw.slice(0, -1) + 'ing') return true;
+  }
+  return false;
+};
+
+const AITutor: React.FC<Props> = ({ onBack, onSubViewChange, externalSubView, roomState, isHost }) => {
   const { user } = useAuth();
   const [step, setStep] = useState<'selection' | 'grammar_selection' | 'training_room'>('selection');
-
   const [availableModules, setAvailableModules] = useState<any[]>([]);
   const [selectedMods, setSelectedMods] = useState<string[]>(['mod1']);
   const [selectedLesson, setSelectedLesson] = useState<GrammarLesson | null>(null);
+
+  // Notify parent when entering/leaving the AI Lab (training_room), include lesson id
+  React.useEffect(() => {
+    if (onSubViewChange) {
+      if (step === 'training_room' && selectedLesson) {
+        onSubViewChange(`ai_lab:${selectedLesson.id}`);
+      } else {
+        onSubViewChange(step);
+      }
+    }
+  }, [step, selectedLesson, onSubViewChange]);
+
+  // Recibir cambios forzados desde el exterior (Guest)
+  React.useEffect(() => {
+    if (externalSubView) {
+      const [newStep, lessonId] = externalSubView.split(':');
+      if (newStep === 'ai_lab' && lessonId) {
+        if (step !== 'training_room') setStep('training_room');
+        if (selectedLesson?.id !== lessonId) {
+          // Find the lesson in the grammar path
+          let foundLesson = null;
+          for (const lvl of GRAMMAR_PATH) {
+            const match = lvl.lessons.find(l => l.id === lessonId);
+            if (match) {
+              foundLesson = match;
+              break;
+            }
+          }
+          if (foundLesson) {
+             setSelectedLesson(foundLesson);
+             // We don't call startTraining() here automatically because it calls the Gemini API
+             // and generates a new drill. The guest shouldn't generate drills, they should just 
+             // be on the same screen. We'll set it to 'training_room' and they see what the host shares.
+             // For a true sync of drills, the host should save the drill to Firebase, but for now 
+             // keeping the view in sync is the priority.
+          }
+        }
+      } else {
+        if (newStep !== step && (newStep === 'selection' || newStep === 'grammar_selection' || newStep === 'training_room')) {
+          setStep(newStep as any);
+        }
+      }
+    }
+  }, [externalSubView]);
+
 
   const [mode, setMode] = useState<'drill' | 'live' | 'listening'>('drill');
   const [isLiveActive, setIsLiveActive] = useState(false);
@@ -203,6 +269,122 @@ const AITutor: React.FC<Props> = ({ onBack }) => {
     longAnswer: ''
   });
   const [evalResults, setEvalResults] = useState<Record<string, any>>({});
+
+  // 1. Host sync effect for AITutor (chatInput and userAnswers removed from dependencies to avoid typing lag)
+  useEffect(() => {
+    if (isHost && roomState) {
+      updateRoomState(roomState.id, {
+        stateSync: {
+          ...roomState.stateSync,
+          aiTutorStep: step,
+          aiTutorSelectedLesson: selectedLesson,
+          aiTutorMode: mode,
+          aiTutorDrillIdx: currentDrillIdx,
+          aiTutorDrillStep: drillStep,
+          aiTutorChatMessages: chatMessages,
+          aiTutorListeningType: listeningType,
+          aiTutorListeningData: listeningData,
+          aiTutorListeningLineIndex: listeningLineIndex,
+          aiTutorPlaybackSpeed: playbackSpeed,
+          aiTutorShowListeningText: showListeningText,
+          aiTutorListeningResults: listeningResults,
+          aiTutorDrillData: drillData,
+          aiTutorShowChat: showChat,
+          aiTutorSelectedWord: selectedWord
+        }
+      });
+    }
+  }, [step, selectedLesson, mode, currentDrillIdx, drillStep, chatMessages, listeningType, listeningData, listeningLineIndex, playbackSpeed, showListeningText, listeningResults, drillData, showChat, selectedWord, isHost, roomState?.id]);
+
+  // 2. Guest sync effect for AITutor
+  useEffect(() => {
+    if (!isHost && roomState?.stateSync) {
+      const sync = roomState.stateSync;
+      if (sync.aiTutorStep !== undefined && sync.aiTutorStep !== step) setStep(sync.aiTutorStep);
+      if (sync.aiTutorSelectedLesson !== undefined && JSON.stringify(sync.aiTutorSelectedLesson) !== JSON.stringify(selectedLesson)) {
+        setSelectedLesson(sync.aiTutorSelectedLesson);
+      }
+      if (sync.aiTutorMode !== undefined && sync.aiTutorMode !== mode) setMode(sync.aiTutorMode);
+      if (sync.aiTutorDrillIdx !== undefined && sync.aiTutorDrillIdx !== currentDrillIdx) setCurrentDrillIdx(sync.aiTutorDrillIdx);
+      if (sync.aiTutorDrillStep !== undefined && sync.aiTutorDrillStep !== drillStep) setDrillStep(sync.aiTutorDrillStep);
+      if (sync.aiTutorChatMessages !== undefined && JSON.stringify(sync.aiTutorChatMessages) !== JSON.stringify(chatMessages)) {
+        setChatMessages(sync.aiTutorChatMessages);
+      }
+      if (sync.aiTutorListeningType !== undefined && sync.aiTutorListeningType !== listeningType) setListeningType(sync.aiTutorListeningType);
+      if (sync.aiTutorListeningData !== undefined && JSON.stringify(sync.aiTutorListeningData) !== JSON.stringify(listeningData)) {
+        setListeningData(sync.aiTutorListeningData);
+      }
+      if (sync.aiTutorListeningLineIndex !== undefined && sync.aiTutorListeningLineIndex !== listeningLineIndex) {
+        setListeningLineIndex(sync.aiTutorListeningLineIndex);
+      }
+      if (sync.aiTutorPlaybackSpeed !== undefined && sync.aiTutorPlaybackSpeed !== playbackSpeed) setPlaybackSpeed(sync.aiTutorPlaybackSpeed);
+      if (sync.aiTutorShowListeningText !== undefined && sync.aiTutorShowListeningText !== showListeningText) {
+        setShowListeningText(sync.aiTutorShowListeningText);
+      }
+      if (sync.aiTutorListeningResults !== undefined && JSON.stringify(sync.aiTutorListeningResults) !== JSON.stringify(listeningResults)) {
+        setListeningResults(sync.aiTutorListeningResults);
+      }
+      if (sync.aiTutorUserAnswers !== undefined && JSON.stringify(sync.aiTutorUserAnswers) !== JSON.stringify(userAnswers)) {
+        setUserAnswers(sync.aiTutorUserAnswers);
+      }
+      if (sync.aiTutorEvalResults !== undefined && JSON.stringify(sync.aiTutorEvalResults) !== JSON.stringify(evalResults)) {
+        setEvalResults(sync.aiTutorEvalResults);
+      }
+      if (sync.aiTutorDrillData !== undefined && JSON.stringify(sync.aiTutorDrillData) !== JSON.stringify(drillData)) {
+        setDrillData(sync.aiTutorDrillData);
+      }
+      if (sync.aiTutorShowChat !== undefined && sync.aiTutorShowChat !== showChat) {
+        setShowChat(sync.aiTutorShowChat);
+      }
+      if (sync.aiTutorSelectedWord !== undefined && JSON.stringify(sync.aiTutorSelectedWord) !== JSON.stringify(selectedWord)) {
+        setSelectedWord(sync.aiTutorSelectedWord);
+      }
+    }
+  }, [isHost, roomState?.stateSync]);
+
+  // 3. Guest Word Speak Listener
+  const lastPlayedWordSpeakRef = useRef<number>(0);
+  useEffect(() => {
+    if (!isHost && roomState?.stateSync?.aiTutorWordSpeak) {
+      const { word, timestamp } = roomState.stateSync.aiTutorWordSpeak;
+      if (timestamp > lastPlayedWordSpeakRef.current) {
+        lastPlayedWordSpeakRef.current = timestamp;
+        synthRef.current.cancel();
+        const u = new SpeechSynthesisUtterance(word);
+        u.lang = 'en-US';
+        u.voice = getFemaleVoice();
+        synthRef.current.speak(u);
+      }
+    }
+  }, [isHost, roomState?.stateSync?.aiTutorWordSpeak]);
+
+  // 4. Guest: Synthesize audios locally when listeningData changes
+  useEffect(() => {
+    if (!isHost && listeningData && listeningData.lines) {
+      if (listeningAudios.length !== listeningData.lines.length) {
+        const synthesizeAudios = async () => {
+          try {
+            const audios = await Promise.all(listeningData.lines.map(async (line: any) => {
+              const script = listeningType === 'dialogue' ? `${line.speaker}: ${line.text}` : line.text;
+              return await gemini.current.generateMultiSpeakerAudio(script);
+            }));
+            setListeningAudios(audios);
+          } catch (err) {
+            console.error("Error synthesizing guest audios:", err);
+          }
+        };
+        synthesizeAudios();
+      }
+    }
+  }, [listeningData, listeningType, isHost, listeningAudios.length]);
+
+  // Guest: Clear listening audios when listeningData is reset
+  useEffect(() => {
+    if (!isHost && !listeningData && listeningAudios.length > 0) {
+      setListeningAudios([]);
+    }
+  }, [listeningData, isHost, listeningAudios.length]);
+
   const [isLoading, setIsLoading] = useState(false);
 
   const liveSessionRef = useRef<any>(null);
@@ -228,12 +410,14 @@ const AITutor: React.FC<Props> = ({ onBack }) => {
     if (!user || !selectedLesson || chatMessages.length === 0) return;
     if (syncTimer.current) clearTimeout(syncTimer.current);
     syncTimer.current = setTimeout(() => {
-      saveAIChatHistory(user.uid, selectedLesson.id, chatMessages).catch(console.error);
+      saveAIChatHistory(user.uid, selectedLesson.id, chatMessages).catch((error) => {
+        console.warn('AI chat history was not saved to Firestore. Continuing locally:', error);
+      });
     }, 2000);
   }, [chatMessages, user, selectedLesson]);
 
 
-  useEffect(() => {
+    useEffect(() => {
     const standard = [
       { id: 'mod1', name: 'Módulo 1', color: 'bg-blue-500' },
       { id: 'mod2', name: 'Módulo 2', color: 'bg-emerald-500' },
@@ -248,7 +432,32 @@ const AITutor: React.FC<Props> = ({ onBack }) => {
       color: m.color,
       isCustom: true
     })) : [];
-    setAvailableModules([...standard, ...custom]);
+
+    const userNeedsStr = localStorage.getItem('userNeeds');
+    const userNeeds = userNeedsStr ? JSON.parse(userNeedsStr) : null;
+    const userSelectedTopics: string[] = userNeeds?.selectedTopics || [];
+    
+    const overridesStr = localStorage.getItem('thematic_overrides');
+    const thematicOverrides = overridesStr ? JSON.parse(overridesStr) : {};
+
+    const allSubcategories = getAllSubcategories();
+    const thematic = userSelectedTopics.map(topicId => {
+      const topicInfo = allSubcategories.find(t => t.id === topicId);
+      if (!topicInfo) return null;
+      const title = `Tema: ${topicInfo.label}`;
+      const emoji = topicInfo.emoji;
+      const color = topicInfo.groupColor;
+      const override = thematicOverrides[topicId] || {};
+      
+      return {
+        id: topicId,
+        name: override.title || `${emoji} ${title}`,
+        color: override.color || color,
+        isThematic: true
+      };
+    }).filter(Boolean);
+
+    setAvailableModules([...standard, ...thematic, ...custom]);
   }, []);
 
   const vocabObjects = useMemo(() => {
@@ -282,6 +491,18 @@ const AITutor: React.FC<Props> = ({ onBack }) => {
     u.lang = 'en-US';
     u.voice = getFemaleVoice();
     synthRef.current.speak(u);
+
+    if (isHost && roomState) {
+      updateRoomState(roomState.id, {
+        stateSync: {
+          ...roomState.stateSync,
+          aiTutorWordSpeak: {
+            word,
+            timestamp: Date.now()
+          }
+        }
+      });
+    }
   };
 
   const startTraining = async () => {
@@ -298,18 +519,30 @@ const AITutor: React.FC<Props> = ({ onBack }) => {
         setDrillStep('tutorial');
         setCurrentDrillIdx(0);
 
-        // Load chat history
+        const fallbackMessage = {
+          role: 'tutor' as const,
+          text: `Hola! Soy tu tutor IA. Estoy listo para ayudarte con la leccion de **${selectedLesson.title}**. Que necesitas ahora?`,
+          timestamp: Date.now()
+        };
+
         if (user) {
-          const history = await getAIChatHistory(user.uid, selectedLesson.id);
+          try {
+            const history = await getAIChatHistory(user.uid, selectedLesson.id);
           if (history && history.length > 0) {
             setChatMessages(history);
           } else {
             setChatMessages([{ role: 'tutor', text: `¡Hola! Soy tu tutor IA. Estoy listo para ayudarte con la lección de **${selectedLesson.title}**. ¿Qué necesitas ahora?`, timestamp: Date.now() }]);
           }
+          } catch (firestoreError) {
+            console.warn('AI chat history could not be loaded from Firestore. Continuing locally:', firestoreError);
+            setChatMessages([fallbackMessage]);
+          }
+        } else {
+          setChatMessages([fallbackMessage]);
         }
       }
     } catch (e: any) {
-      console.error("Gemini Error:", e);
+      console.error("AI generation error:", e);
       let errorMsg = "Error al conectar con la IA.";
       if (e.message?.includes("leaked")) {
         errorMsg = "CLAVE API BLOQUEADA: La clave API actual ha sido filtrada y desactivada por Google. Por favor, actualiza tu archivo .env con una nueva clave de AI Studio.";
@@ -350,10 +583,22 @@ const AITutor: React.FC<Props> = ({ onBack }) => {
   };
 
   const initExercise = () => {
-    setUserAnswers({ affirmative: '', negative: '', interrogative: '', shortAnswer: '', longAnswer: '' });
+    const emptyAnswers = { affirmative: '', negative: '', interrogative: '', shortAnswer: '', longAnswer: '' };
+    setUserAnswers(emptyAnswers);
     setEvalResults({});
     setDrillStep('exercise');
     setShowGuide(false);
+
+    if (isHost && roomState) {
+      updateRoomState(roomState.id, {
+        stateSync: {
+          ...roomState.stateSync,
+          aiTutorUserAnswers: emptyAnswers,
+          aiTutorEvalResults: {},
+          aiTutorDrillStep: 'exercise'
+        }
+      });
+    }
   };
 
   const handleCheckAll = async () => {
@@ -373,10 +618,44 @@ const AITutor: React.FC<Props> = ({ onBack }) => {
     setEvalResults(results);
     setIsLoading(false);
 
+    if (isHost && roomState) {
+      updateRoomState(roomState.id, {
+        stateSync: {
+          ...roomState.stateSync,
+          aiTutorUserAnswers: userAnswers,
+          aiTutorEvalResults: results
+        }
+      });
+    }
+
     const hasErrors = Object.values(results).some(r => !r.isCorrect);
     if (hasErrors) {
       setShowChat(true);
       setChatMessages(prev => [...prev, { role: 'tutor', text: "He notado algunos errores en tu ejercicio. ¿Quieres que te explique qué falló o prefieres ver algunos trucos para esta lección?" }]);
+    } else {
+      const answeredAll = types.every(type => userAnswers[type]?.trim());
+      if (answeredAll) {
+        addLessonCompleted(user ? user.uid : null, 30);
+      }
+    }
+  };
+
+  const checkListeningQuiz = () => {
+    let allCorrect = true;
+    if (listeningData?.quiz && Array.isArray(listeningData.quiz)) {
+      listeningData.quiz.forEach((q: any, idx: number) => {
+        if (listeningResults[idx] !== q.correctIdx) {
+          allCorrect = false;
+        }
+      });
+    } else {
+      allCorrect = false;
+    }
+
+    setShowListeningQuizResult(true);
+
+    if (allCorrect) {
+      addLessonCompleted(user ? user.uid : null, 25);
     }
   };
 
@@ -417,7 +696,9 @@ const AITutor: React.FC<Props> = ({ onBack }) => {
         });
         
         const audios = await Promise.all(audioPromises);
-        setListeningAudios(audios);
+        // Si Polly no está disponible (todos null), marcamos con un array de nulls
+        // para que la UI use speechSynthesis del navegador como fallback
+        setListeningAudios(audios.length > 0 ? audios : []);
 
         // Save exercise to Firestore
         if (user) {
@@ -432,7 +713,11 @@ const AITutor: React.FC<Props> = ({ onBack }) => {
             quiz: data.quiz,
             createdAt: Date.now()
           };
-          await saveAIListeningExercise(user.uid, exercise);
+          try {
+            await saveAIListeningExercise(user.uid, exercise);
+          } catch (firestoreError) {
+            console.warn('AI listening exercise was not saved to Firestore. Continuing locally:', firestoreError);
+          }
         }
       }
     } catch (e) {
@@ -532,6 +817,7 @@ ESTILO DE ENSEÑANZA:
   };
 
   const stopLiveAPI = () => {
+    const wasConnected = isLiveConnected;
     if (liveSessionRef.current) {
       liveSessionRef.current.close();
     }
@@ -544,31 +830,35 @@ ESTILO DE ENSEÑANZA:
     setIsLiveActive(false);
     setIsLiveConnected(false);
     setLiveCaption('');
+
+    if (wasConnected) {
+      addLessonCompleted(user ? user.uid : null, 40);
+    }
   };
 
 
 
   if (step === 'selection') {
     return (
-      <div className="flex flex-col h-dvh bg-white max-w-md mx-auto animate-in slide-in-from-bottom duration-500 overflow-hidden">
-        <div className="flex-1 overflow-y-auto p-8 pt-14 text-center">
-          <div className="w-16 h-16 ai-gradient rounded-[1.2rem] flex items-center justify-center text-white text-2xl mx-auto mb-6 shadow-xl ai-glow"><Icon name="sliders" /></div>
+      <div className="fixed inset-0 z-[100] flex flex-col h-dvh bg-white max-w-md mx-auto animate-in slide-in-from-bottom duration-500 overflow-hidden">
+        <div className={`flex-1 overflow-y-auto p-8 pt-14 text-center ${roomState && !isHost ? 'pointer-events-none opacity-80' : ''}`}>
+          <div id="tour-ai-module-selection" className="w-16 h-16 ai-gradient rounded-[1.2rem] flex items-center justify-center text-white text-2xl mx-auto mb-6 shadow-xl ai-glow"><Icon name="sliders" /></div>
           <h2 className="text-2xl font-black text-slate-800 tracking-tight">¿Qué quieres practicar?</h2>
           <p className="text-slate-400 text-xs font-bold mt-1 uppercase tracking-wider">Selecciona los módulos para tu sesión</p>
-          <div className="mt-10 space-y-3 pb-8">
-            {availableModules.map(mod => (
+          <div id="tour-ai-module-list" className="mt-10 space-y-3 pb-8">
+            {availableModules.map((mod, index) => (
               <button key={mod.id} onClick={() => setSelectedMods(prev => prev.includes(mod.id) ? prev.filter(m => m !== mod.id) : [...prev, mod.id])} className={`w-full p-4 rounded-[1.5rem] border-2 transition-all flex items-center justify-center group ${selectedMods.includes(mod.id) ? 'bg-indigo-50 border-indigo-400 shadow-sm' : 'bg-slate-50 border-transparent'}`}>
                 <div className="flex items-center gap-4">
-                  <div className={`w-11 h-11 ${selectedMods.includes(mod.id) ? 'bg-indigo-600' : mod.color} rounded-xl flex items-center justify-center text-white shadow-sm transition-colors`}><span className="font-black text-sm">{mod.id.includes('custom') ? '★' : mod.id.slice(-1)}</span></div>
+                  <div className={`w-11 h-11 ${selectedMods.includes(mod.id) ? 'bg-indigo-600' : mod.color} rounded-xl flex items-center justify-center text-white shadow-sm transition-colors`}><span className="font-black text-sm">{index + 1}</span></div>
                   <span className={`font-black text-sm ${selectedMods.includes(mod.id) ? 'text-indigo-900' : 'text-slate-500'}`}>{mod.name}</span>
                 </div>
               </button>
             ))}
           </div>
         </div>
-        <div className="p-6 bg-white/80 backdrop-blur-md border-t border-slate-100 grid grid-cols-2 gap-4 shrink-0">
+        <div className={`p-6 bg-white/80 backdrop-blur-md border-t border-slate-100 grid grid-cols-2 gap-4 shrink-0 ${roomState && !isHost ? 'pointer-events-none opacity-50' : ''}`}>
           <button onClick={onBack} className="py-4 bg-slate-100 text-slate-500 rounded-[1.2rem] font-black text-xs uppercase tracking-widest">Cancelar</button>
-          <button onClick={() => setStep('grammar_selection')} disabled={selectedMods.length === 0} className="py-4 ai-gradient text-white rounded-[1.2rem] font-black text-xs shadow-xl ai-glow disabled:opacity-30 uppercase tracking-widest">Siguiente</button>
+          <button id="tour-ai-module-next" onClick={() => setStep('grammar_selection')} disabled={selectedMods.length === 0} className="py-4 ai-gradient text-white rounded-[1.2rem] font-black text-xs shadow-xl ai-glow disabled:opacity-30 uppercase tracking-widest">Siguiente</button>
         </div>
       </div>
     );
@@ -576,10 +866,10 @@ ESTILO DE ENSEÑANZA:
 
   if (step === 'grammar_selection') {
     return (
-      <div className="flex flex-col h-dvh bg-slate-50 max-w-md mx-auto animate-in slide-in-from-right duration-500 overflow-hidden">
-        <div className="flex-1 overflow-y-auto p-8 pt-14">
+      <div className="fixed inset-0 z-[100] flex flex-col h-dvh bg-slate-50 max-w-md mx-auto animate-in slide-in-from-right duration-500 overflow-hidden">
+        <div className={`flex-1 overflow-y-auto p-8 pt-14 ${roomState && !isHost ? 'pointer-events-none opacity-80' : ''}`}>
           <div className="text-center mb-10"><div className="w-16 h-16 bg-white rounded-2xl flex items-center justify-center text-indigo-600 text-2xl mx-auto mb-4 shadow-lg"><Icon name="book-bookmark" /></div><h2 className="text-2xl font-black text-slate-800 tracking-tight">Ruta de Aprendizaje</h2><p className="text-slate-400 text-[10px] font-black mt-1 uppercase tracking-[0.2em]">Selecciona el tema a dominar</p></div>
-          <div className="space-y-8 pb-10">
+          <div id="tour-ai-grammar-list" className="space-y-8 pb-10">
             {GRAMMAR_PATH.map((lvl, lIdx) => (
               <div key={lIdx} className="space-y-3">
                 <h3 className="text-[10px] font-black text-indigo-500 uppercase tracking-[0.2em] ml-1">{lvl.title}</h3>
@@ -618,33 +908,35 @@ ESTILO DE ENSEÑANZA:
             ))}
           </div>
         </div>
-        <div className="p-6 bg-slate-50/80 backdrop-blur-md border-t border-slate-100 grid grid-cols-2 gap-4 shrink-0">
+        <div className={`p-6 bg-slate-50/80 backdrop-blur-md border-t border-slate-100 grid grid-cols-2 gap-4 shrink-0 ${roomState && !isHost ? 'pointer-events-none opacity-50' : ''}`}>
           <button onClick={() => setStep('selection')} className="py-4 bg-white text-slate-400 rounded-2xl font-black text-xs uppercase tracking-widest border border-slate-200 shadow-sm">Atrás</button>
-          <button onClick={startTraining} disabled={!selectedLesson} className="py-4 ai-gradient text-white rounded-2xl font-black text-xs shadow-xl ai-glow disabled:opacity-30 uppercase tracking-widest">Empezar Clase</button>
+          <button id="tour-ai-start-class" onClick={startTraining} disabled={!selectedLesson} className="py-4 ai-gradient text-white rounded-2xl font-black text-xs shadow-xl ai-glow disabled:opacity-30 uppercase tracking-widest">Empezar Clase</button>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col h-dvh bg-slate-50 max-w-md mx-auto animate-in fade-in relative">
+    <div className="fixed inset-0 z-[100] flex flex-col h-dvh bg-slate-50 max-w-md mx-auto animate-in fade-in relative">
       <div className="p-4 bg-white border-b flex justify-between items-center shrink-0">
         <div className="flex items-center gap-2">
-          <button onClick={() => setStep('grammar_selection')} className="text-slate-400 p-2 hover:bg-slate-100 rounded-full"><Icon name="arrow-left" /></button>
+          {roomState && !isHost ? <div className="w-8" /> : (
+            <button onClick={() => setStep('grammar_selection')} className="text-slate-400 p-2 hover:bg-slate-100 rounded-full"><Icon name="arrow-left" /></button>
+          )}
           <div><h3 className="font-black text-slate-800 leading-none text-sm truncate max-w-[120px]">{selectedLesson?.title}</h3><p className="text-[9px] font-black text-indigo-400 uppercase mt-1">Laboratorio IA</p></div>
         </div>
-        <div className="flex bg-slate-100 p-1 rounded-full">
-          <button onClick={() => setMode('drill')} className={`px-4 py-1.5 rounded-full text-[10px] font-black transition ${mode === 'drill' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-500'}`}>Drill</button>
-          <button onClick={() => setMode('live')} className={`px-4 py-1.5 rounded-full text-[10px] font-black transition ${mode === 'live' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-500'}`}>Voz</button>
-          <button onClick={() => setMode('listening')} className={`px-4 py-1.5 rounded-full text-[10px] font-black transition ${mode === 'listening' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-500'}`}>Listen</button>
+        <div id="tour-lab-chat" className={`flex bg-slate-100 p-1 rounded-full ${roomState && !isHost ? 'pointer-events-none opacity-50' : ''}`}>
+          <button id="tour-lab-writing" onClick={() => setMode('drill')} className={`px-4 py-1.5 rounded-full text-[10px] font-black transition ${mode === 'drill' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-500'}`}>Drill</button>
+          <button id="tour-lab-live" onClick={() => setMode('live')} className={`px-4 py-1.5 rounded-full text-[10px] font-black transition ${mode === 'live' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-500'}`}>Voz</button>
+          <button id="tour-lab-listening" onClick={() => setMode('listening')} className={`px-4 py-1.5 rounded-full text-[10px] font-black transition ${mode === 'listening' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-500'}`}>Listen</button>
         </div>
       </div>
 
       <div className="flex-1 overflow-y-auto hide-scrollbar">
         {isLoading && (
-          <div className="h-full flex flex-col items-center justify-center p-10 text-center">
-            <div className="w-28 h-28 rounded-[2rem] overflow-hidden mx-auto mb-4 shadow-xl border border-indigo-100 bg-white flex items-center justify-center select-none">
-              <img src="/webp_320/cargando_asistente.webp" alt="Loading" className="w-full h-full object-cover" />
+          <div className="min-h-[70vh] flex flex-col items-center justify-center p-10 text-center">
+            <div id="tour-lab-pronunciation" className="w-28 h-28 rounded-[2rem] overflow-hidden mx-auto mb-4 shadow-xl border border-indigo-100 bg-white flex items-center justify-center select-none">
+              <img src="/corgi_assets/poses_cuerpo_completo/corgi_cargando_laptop_estudiando.png" alt="Loading" className="w-full h-full object-cover mix-blend-multiply" />
             </div>
             <h4 className="font-black text-slate-800 uppercase tracking-widest text-[10px] animate-pulse">Preparando Laboratorio...</h4>
           </div>
@@ -654,7 +946,7 @@ ESTILO DE ENSEÑANZA:
           <div className="p-6 space-y-8">
             {drillStep === 'tutorial' && (
               <div className="space-y-8 animate-in zoom-in duration-500 pb-10">
-                <div className="space-y-4">
+                <div id="tour-drill-formula" className="space-y-4">
                   <span className="text-[10px] font-black text-indigo-500 uppercase tracking-[0.2em] ml-2">Estructura Maestro / Fórmula:</span>
                   <div className="flex flex-wrap gap-3 justify-center">
                     {drillData.formulaParts?.map((part: string, idx: number) => (
@@ -728,20 +1020,20 @@ ESTILO DE ENSEÑANZA:
                   </div>
                   <h3 className="text-2xl font-black text-white leading-tight mt-4">"{drillData.drills[currentDrillIdx].baseSentence}"</h3>
                 </div>
-                <div className="space-y-6">
-                  <FullExerciseRow label="AFIRMATIVA" value={userAnswers.affirmative} onChange={(v) => setUserAnswers({ ...userAnswers, affirmative: v })} result={evalResults.affirmative} placeholder="Transforma a afirmativa..." />
-                  <FullExerciseRow label="NEGATIVA" value={userAnswers.negative} onChange={(v) => setUserAnswers({ ...userAnswers, negative: v })} result={evalResults.negative} placeholder="Transforma a negativa..." />
-                  <FullExerciseRow label="PREGUNTA" value={userAnswers.interrogative} onChange={(v) => setUserAnswers({ ...userAnswers, interrogative: v })} result={evalResults.interrogative} placeholder="Transforma a pregunta..." />
+                <div id="tour-drill-exercise" className={`space-y-6 ${roomState && !isHost ? 'pointer-events-none opacity-80' : ''}`}>
+                  <FullExerciseRow label="AFIRMATIVA" value={userAnswers.affirmative} onChange={(v) => setUserAnswers({ ...userAnswers, affirmative: v })} result={evalResults.affirmative} placeholder="Transforma a afirmativa..." disabled={roomState && !isHost} />
+                  <FullExerciseRow label="NEGATIVA" value={userAnswers.negative} onChange={(v) => setUserAnswers({ ...userAnswers, negative: v })} result={evalResults.negative} placeholder="Transforma a negativa..." disabled={roomState && !isHost} />
+                  <FullExerciseRow label="PREGUNTA" value={userAnswers.interrogative} onChange={(v) => setUserAnswers({ ...userAnswers, interrogative: v })} result={evalResults.interrogative} placeholder="Transforma a pregunta..." disabled={roomState && !isHost} />
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <FullExerciseRow label="RESP. CORTA" value={userAnswers.shortAnswer} onChange={(v) => setUserAnswers({ ...userAnswers, shortAnswer: v })} result={evalResults.shortAnswer} placeholder="Sí/No..." />
-                    <FullExerciseRow label="RESP. LARGA" value={userAnswers.longAnswer} onChange={(v) => setUserAnswers({ ...userAnswers, longAnswer: v })} result={evalResults.longAnswer} placeholder="Respuesta completa..." />
+                    <FullExerciseRow label="RESP. CORTA" value={userAnswers.shortAnswer} onChange={(v) => setUserAnswers({ ...userAnswers, shortAnswer: v })} result={evalResults.shortAnswer} placeholder="Sí/No..." disabled={roomState && !isHost} />
+                    <FullExerciseRow label="RESP. LARGA" value={userAnswers.longAnswer} onChange={(v) => setUserAnswers({ ...userAnswers, longAnswer: v })} result={evalResults.longAnswer} placeholder="Respuesta completa..." disabled={roomState && !isHost} />
                   </div>
                 </div>
-                <div className="flex gap-4">
+                <div className={`flex gap-4 ${roomState && !isHost ? 'pointer-events-none opacity-50' : ''}`}>
                   {Object.keys(evalResults).length === 0 ? (
-                    <button onClick={handleCheckAll} disabled={isLoading || !Object.values(userAnswers).some((v: string) => v.trim())} className="flex-1 py-6 bg-indigo-600 text-white rounded-[2rem] font-black text-sm shadow-xl ai-glow disabled:opacity-30 uppercase tracking-widest">Evaluar Todo</button>
+                    <button onClick={handleCheckAll} disabled={isLoading || !Object.values(userAnswers).some((v: string) => v.trim()) || (roomState && !isHost)} className="flex-1 py-6 bg-indigo-600 text-white rounded-[2rem] font-black text-sm shadow-xl ai-glow disabled:opacity-30 uppercase tracking-widest">Evaluar Todo</button>
                   ) : (
-                    <button onClick={() => { if (currentDrillIdx < drillData.drills.length - 1) { setCurrentDrillIdx(i => i + 1); initExercise(); } else { setDrillStep('tutorial'); } }} className="flex-1 py-6 bg-slate-800 text-white rounded-[2rem] font-black text-sm uppercase tracking-widest">Siguiente Objetivo</button>
+                    <button onClick={() => { if (currentDrillIdx < drillData.drills.length - 1) { setCurrentDrillIdx(i => i + 1); initExercise(); } else { setDrillStep('tutorial'); } }} disabled={roomState && !isHost} className="flex-1 py-6 bg-slate-800 text-white rounded-[2rem] font-black text-sm uppercase tracking-widest">Siguiente Objetivo</button>
                   )}
                 </div>
               </div>
@@ -750,7 +1042,7 @@ ESTILO DE ENSEÑANZA:
         )}
 
         {mode === 'live' && (
-          <div className="h-full flex flex-col items-center justify-center p-8 space-y-10 animate-in fade-in relative">
+          <div className="min-h-[70vh] flex flex-col items-center justify-center p-8 space-y-10 animate-in fade-in relative">
             <button
               onClick={() => setShowCaptions(!showCaptions)}
               className={`absolute top-0 right-0 m-4 px-4 py-2 rounded-xl flex items-center gap-2 transition-all ${showCaptions ? 'bg-indigo-100 text-indigo-600 shadow-sm' : 'bg-white text-slate-400 border border-slate-100'}`}
@@ -761,9 +1053,9 @@ ESTILO DE ENSEÑANZA:
 
             <div className={`w-40 h-40 bg-white border border-indigo-100 rounded-[3rem] flex items-center justify-center shadow-2xl transition-all duration-700 overflow-hidden relative ${isLiveActive ? 'scale-110 ring-8 ring-indigo-500/20' : ''}`}>
               <img 
-                src={isLiveActive ? "/webp_320/llamada_tutor.webp" : "/stickers_app/corgi_corgi_tutor_ia_chat_microfono.png"} 
-                alt="Tutor Corgi" 
-                className="w-full h-full object-contain p-2" 
+                src={isLiveActive ? "/corgi_assets/poses_cuerpo_completo/corgi_pronunciacion_microfono_corona_lazo_verde.png" : "/corgi_assets/poses_cuerpo_completo/corgi_tutor_bienvenida_varita_corona_gafas_lazo_verde.png"} 
+                alt="Tutor Virtual" 
+                className="w-full h-full object-cover filter drop-shadow-xl select-none mix-blend-multiply" 
               />
             </div>
             <div className="text-center relative z-10">
@@ -790,11 +1082,11 @@ ESTILO DE ENSEÑANZA:
             {!listeningData ? (
               <div className="space-y-6 pt-10 text-center animate-in fade-in">
                 <div className="w-24 h-24 bg-white rounded-[2rem] flex items-center justify-center mx-auto mb-4 shadow-xl overflow-hidden border border-indigo-50 p-1">
-                  <img src="/stickers_app/corgi_corgi_headset_inmersion_narradora.png" alt="Listening Corgi" className="w-full h-full object-contain" />
+                  <img src="/corgi_assets/cabezas_expresiones/corgi_cabeza_hablando_lineas_voz.png" alt="Listening Corgi" className="w-full h-full object-contain mix-blend-multiply" />
                 </div>
                 <h3 className="text-xl font-black text-slate-800">Comprensión Auditiva IA</h3>
                 <p className="text-slate-500 text-xs font-bold">Ejercicio basado en: <span className="text-indigo-600">{selectedLesson?.title}</span></p>
-                <div className="bg-white p-6 rounded-[2rem] shadow-sm border border-slate-100 space-y-4">
+                <div id="tour-listening-builder" className={`bg-white p-6 rounded-[2rem] shadow-sm border border-slate-100 space-y-4 ${roomState && !isHost ? 'pointer-events-none opacity-50' : ''}`}>
                   <div className="flex bg-slate-100 p-1 rounded-xl">
                     {(['dialogue', 'story', 'speech'] as const).map(t => (
                       <button key={t} onClick={() => setListeningType(t)} className={`flex-1 py-2 rounded-lg text-[9px] font-black uppercase transition-all ${listeningType === t ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-400'}`}>
@@ -819,6 +1111,9 @@ ESTILO DE ENSEÑANZA:
                         onIndexChange={setListeningLineIndex}
                         speed={playbackSpeed}
                         onSpeedChange={setPlaybackSpeed}
+                        roomState={roomState}
+                        isHost={isHost}
+                        lines={listeningData.lines}
                       />
                     ) : (
                       <div className="w-full py-5 bg-white/10 rounded-2xl flex items-center justify-center gap-3 animate-pulse">
@@ -846,11 +1141,19 @@ ESTILO DE ENSEÑANZA:
                         <p className={`text-sm italic leading-relaxed ${i === listeningLineIndex ? 'text-indigo-900 font-bold' : 'text-slate-600'}`}>
                           {line.text.split(/(\s+)/).map((part: string, wIdx: number) => {
                             const clean = part.toLowerCase().replace(/[^a-z]/g, '');
-                            const match = clean ? vocabObjects.find(w => w.en.toLowerCase() === clean) : null;
-                            const isKeyword = listeningData.keywords?.some((k: string) => k.toLowerCase() === clean);
+                            const match = clean ? vocabObjects.find(w => isWordMatch(w.en, clean)) : null;
+                            const isKeyword = listeningData.keywords?.some((k: string) => isWordMatch(k, clean));
 
                             if (match) {
-                              return <span key={wIdx} onClick={() => setSelectedWord(match)} className="text-indigo-600 font-black cursor-pointer hover:bg-indigo-50 px-0.5 rounded transition-colors border-b border-indigo-200">{part}</span>;
+                              return (
+                                <span 
+                                  key={wIdx} 
+                                  onClick={() => setSelectedWord(match)} 
+                                  className="bg-indigo-100 text-indigo-950 font-black px-1 py-0.5 rounded shadow-sm border-b border-indigo-300 hover:bg-indigo-200 transition-colors cursor-pointer"
+                                >
+                                  {part}
+                                </span>
+                              );
                             } else if (isKeyword) {
                               return <span key={wIdx} className="text-emerald-500 font-black">{part}</span>;
                             }
@@ -882,7 +1185,7 @@ ESTILO DE ENSEÑANZA:
                     </div>
                   ))}
                   {!showListeningQuizResult ? (
-                    <button onClick={() => setShowListeningQuizResult(true)} disabled={Object.keys(listeningResults).length < (listeningData.quiz?.length || 3)} className="w-full py-5 bg-indigo-600 text-white rounded-2xl font-black shadow-xl uppercase text-xs disabled:opacity-30">Comprobar Respuestas</button>
+                    <button onClick={checkListeningQuiz} disabled={Object.keys(listeningResults).length < (listeningData.quiz?.length || 3)} className="w-full py-5 bg-indigo-600 text-white rounded-2xl font-black shadow-xl uppercase text-xs disabled:opacity-30">Comprobar Respuestas</button>
                   ) : (
                     <button onClick={() => { setListeningData(null); setListeningTheme(''); setShowListeningText(false); setListeningResults({}); setShowListeningQuizResult(false); }} className="w-full py-5 bg-slate-800 text-white rounded-2xl font-black uppercase text-xs">Nueva Sesión</button>
                   )}
@@ -904,7 +1207,7 @@ ESTILO DE ENSEÑANZA:
           <div className="p-4 border-b flex justify-between items-center bg-slate-50">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-full border border-indigo-100 overflow-hidden bg-white flex items-center justify-center">
-                <img src="/corgi_head_avatar.png" alt="Tutor Avatar" className="w-full h-full object-cover" />
+                <img src="/corgi_assets/cabezas_expresiones/corgi_busto_profesor_serio_varita.png" alt="Tutor Avatar" className="w-full h-full object-cover mix-blend-multiply" />
               </div>
               <div>
                 <h4 className="font-black text-slate-800 text-sm">Tutor Personal IA</h4>
@@ -935,15 +1238,15 @@ ESTILO DE ENSEÑANZA:
           </div>
 
           {/* FILA DE SUGERENCIAS */}
-          <div id="tour-suggestions" className="px-4 py-2 flex gap-2 overflow-x-auto hide-scrollbar bg-slate-50 border-t border-slate-100">
+          <div id="tour-suggestions" className={`px-4 py-2 flex gap-2 overflow-x-auto hide-scrollbar bg-slate-50 border-t border-slate-100 ${roomState && !isHost ? 'pointer-events-none opacity-50' : ''}`}>
             <SuggestionChip text="Explícame la lección" onClick={() => handleSendMessage("Quiero que me expliques la lección de hoy de forma detallada.")} />
             <SuggestionChip text="Dame trucos" onClick={() => handleSendMessage("Dame trucos para identificar o construir oraciones basadas en esta lección.")} />
             <SuggestionChip text="Ejemplos de estructura" onClick={() => handleSendMessage("Muéstrame más ejemplos siguiendo la estructura de la fórmula.")} />
           </div>
 
-          <div className="p-4 bg-white border-t flex gap-2">
-            <input value={chatInput} onChange={e => setChatInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleSendMessage()} placeholder="Pregunta algo sobre la lección..." className="flex-1 bg-slate-100 border-none rounded-2xl px-5 py-4 text-sm font-bold focus:ring-2 focus:ring-indigo-200 outline-none" />
-            <button onClick={() => handleSendMessage()} disabled={isChatLoading || !chatInput.trim()} className="w-14 h-14 bg-indigo-600 text-white rounded-2xl flex items-center justify-center glow-purple-neon scale-up-reactive transition-all disabled:opacity-30"><Icon name="paper-plane" /></button>
+          <div className={`p-4 bg-white border-t flex gap-2 ${roomState && !isHost ? 'pointer-events-none opacity-50' : ''}`}>
+            <input value={chatInput} onChange={e => setChatInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleSendMessage()} disabled={roomState && !isHost} placeholder="Pregunta algo sobre la lección..." className="flex-1 bg-slate-100 border-none rounded-2xl px-5 py-4 text-sm font-bold focus:ring-2 focus:ring-indigo-200 outline-none" />
+            <button onClick={() => handleSendMessage()} disabled={isChatLoading || !chatInput.trim() || (roomState && !isHost)} className="w-14 h-14 bg-indigo-600 text-white rounded-2xl flex items-center justify-center glow-purple-neon scale-up-reactive transition-all disabled:opacity-30"><Icon name="paper-plane" /></button>
           </div>
         </div>
       )}
@@ -989,15 +1292,22 @@ const PhraseAudioPlayer = ({
   currentIndex, 
   onIndexChange, 
   speed, 
-  onSpeedChange 
+  onSpeedChange,
+  roomState,
+  isHost,
+  lines
 }: { 
   audios: (string | null)[], 
   currentIndex: number, 
   onIndexChange: (i: number) => void,
   speed: number,
-  onSpeedChange: (s: number) => void
+  onSpeedChange: (s: number) => void,
+  roomState?: RoomState | null,
+  isHost?: boolean,
+  lines?: { speaker: string, text: string }[]
 }) => {
   const [isPlaying, setIsPlaying] = useState(false);
+  const isPlayingRef = useRef(false);
   const contextRef = useRef<AudioContext | null>(null);
   const sourceRef = useRef<AudioBufferSourceNode | null>(null);
   const bufferCacheRef = useRef<Record<number, AudioBuffer>>({});
@@ -1006,7 +1316,14 @@ const PhraseAudioPlayer = ({
 
   useEffect(() => {
     return () => {
-      stop();
+      isPlayingRef.current = false;
+      if(sourceRef.current) {
+        try { sourceRef.current.stop(); } catch(e) {}
+        sourceRef.current = null;
+      }
+      if (typeof window !== 'undefined' && window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+      }
       if(contextRef.current && contextRef.current.state !== 'closed') contextRef.current.close();
     };
   }, []);
@@ -1040,35 +1357,147 @@ const PhraseAudioPlayer = ({
     return buffer;
   };
 
-  const play = async (index: number = currentIndex) => {
-    stop();
+  const play = async (index: number = currentIndex, customSpeed?: number) => {
+    if(sourceRef.current) {
+      try { sourceRef.current.stop(); } catch(e) {}
+      sourceRef.current = null;
+    }
+    if (typeof window !== 'undefined' && window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+    }
+    setIsPlaying(false);
+    isPlayingRef.current = true;
+
     const buffer = await loadBuffer(index);
-    if (!buffer) return;
+    if (!buffer) {
+      // Fallback: Speak using browser speechSynthesis if base64 audio is missing
+      if (lines && lines[index] && typeof window !== 'undefined' && window.speechSynthesis) {
+        setIsPlaying(true);
+        const synth = window.speechSynthesis;
+        const u = new SpeechSynthesisUtterance(lines[index].text);
+        u.lang = 'en-US';
+        u.rate = customSpeed !== undefined ? customSpeed : speed;
+        const voices = synth.getVoices();
+        const engVoice = voices.find(v => v.lang.startsWith('en') && v.name.toLowerCase().includes('female')) ||
+                          voices.find(v => v.lang.startsWith('en')) ||
+                          voices[0];
+        if (engVoice) u.voice = engVoice;
+        u.onend = () => {
+          if (isPlayingRef.current) {
+            const nextIndex = index + 1;
+            if (nextIndex < audios.length) {
+              onIndexChange(nextIndex);
+              setTimeout(() => {
+                if (isPlayingRef.current) play(nextIndex);
+              }, 150);
+            } else {
+              isPlayingRef.current = false;
+              setIsPlaying(false);
+            }
+          } else {
+            setIsPlaying(false);
+          }
+        };
+        u.onerror = () => {
+          setIsPlaying(false);
+          isPlayingRef.current = false;
+        };
+        synth.speak(u);
+      }
+      return;
+    }
 
     const ctx = getContext();
     if (ctx.state === 'suspended') await ctx.resume();
 
     const source = ctx.createBufferSource();
     source.buffer = buffer;
-    source.playbackRate.value = speed;
+    source.playbackRate.value = customSpeed !== undefined ? customSpeed : speed;
     source.connect(ctx.destination);
     source.start(0);
     sourceRef.current = source;
     setIsPlaying(true);
 
     source.onended = () => {
-      setIsPlaying(false);
-      // Opcional: Auto-play next? Por ahora no para control manual exacto.
+      if (isPlayingRef.current) {
+        const nextIndex = index + 1;
+        if (nextIndex < audios.length) {
+          onIndexChange(nextIndex);
+          setTimeout(() => {
+            if (isPlayingRef.current) play(nextIndex);
+          }, 150);
+        } else {
+          isPlayingRef.current = false;
+          setIsPlaying(false);
+        }
+      } else {
+        setIsPlaying(false);
+      }
     };
+
+    if (isHost && roomState) {
+      updateRoomState(roomState.id, {
+        stateSync: {
+          ...roomState.stateSync,
+          aiTutorListeningAudioPlay: {
+            index,
+            speed: customSpeed !== undefined ? customSpeed : speed,
+            timestamp: Date.now()
+          }
+        }
+      });
+    }
   };
 
   const stop = () => {
+    isPlayingRef.current = false;
     if(sourceRef.current) {
       try { sourceRef.current.stop(); } catch(e) {}
       sourceRef.current = null;
     }
+    if (typeof window !== 'undefined' && window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+    }
     setIsPlaying(false);
+
+    if (isHost && roomState) {
+      updateRoomState(roomState.id, {
+        stateSync: {
+          ...roomState.stateSync,
+          aiTutorListeningAudioStop: {
+            timestamp: Date.now()
+          }
+        }
+      });
+    }
   };
+
+  // Guest sync triggers
+  const lastPlayedAudioRef = useRef<number>(0);
+  useEffect(() => {
+    if (!isHost && roomState?.stateSync?.aiTutorListeningAudioPlay) {
+      const { index, speed: syncSpeed, timestamp } = roomState.stateSync.aiTutorListeningAudioPlay;
+      if (timestamp > lastPlayedAudioRef.current) {
+        lastPlayedAudioRef.current = timestamp;
+        play(index, syncSpeed);
+      }
+    }
+  }, [isHost, roomState?.stateSync?.aiTutorListeningAudioPlay]);
+
+  const lastStoppedAudioRef = useRef<number>(0);
+  useEffect(() => {
+    if (!isHost && roomState?.stateSync?.aiTutorListeningAudioStop) {
+      const { timestamp } = roomState.stateSync.aiTutorListeningAudioStop;
+      if (timestamp > lastStoppedAudioRef.current) {
+        lastStoppedAudioRef.current = timestamp;
+        if(sourceRef.current) {
+          try { sourceRef.current.stop(); } catch(e) {}
+          sourceRef.current = null;
+        }
+        setIsPlaying(false);
+      }
+    }
+  }, [isHost, roomState?.stateSync?.aiTutorListeningAudioStop]);
 
   const handleToggle = () => {
     if (isPlaying) stop();
@@ -1078,7 +1507,6 @@ const PhraseAudioPlayer = ({
   const handleNext = () => {
     if (currentIndex < audios.length - 1) {
       onIndexChange(currentIndex + 1);
-      // Play immediately on change
       setTimeout(() => play(currentIndex + 1), 50);
     }
   };
@@ -1098,13 +1526,12 @@ const PhraseAudioPlayer = ({
     const nextSpeed = speed === 1 ? 0.75 : 1;
     onSpeedChange(nextSpeed);
     if (isPlaying) {
-      // Re-play with new speed
       play();
     }
   };
 
   return (
-    <div className="w-full bg-white p-4 rounded-[2rem] flex flex-col items-center gap-4 shadow-xl border border-indigo-50">
+    <div className={`w-full bg-white p-4 rounded-[2rem] flex flex-col items-center gap-4 shadow-xl border border-indigo-50 ${roomState && !isHost ? 'pointer-events-none opacity-80' : ''}`}>
       <div className="flex items-center justify-between w-full px-2">
         <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
           Frase {currentIndex + 1} de {audios.length}
@@ -1188,6 +1615,9 @@ const MessageAudioPlayer = ({ text, gemini }: { text: string, gemini: GeminiServ
       currentSourceRef.current.stop();
       currentSourceRef.current = null;
     }
+    if (typeof window !== 'undefined' && window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+    }
     setIsPlaying(false);
   };
 
@@ -1209,9 +1639,6 @@ const MessageAudioPlayer = ({ text, gemini }: { text: string, gemini: GeminiServ
         if (base64) setAudioCache(prev => ({ ...prev, [index]: base64 }));
       } catch (e) {
         console.error(e);
-        setIsPlaying(false);
-        setIsLoading(false);
-        return;
       } finally {
         setIsLoading(false);
       }
@@ -1230,6 +1657,27 @@ const MessageAudioPlayer = ({ text, gemini }: { text: string, gemini: GeminiServ
         }
       };
       source.start(0);
+    } else if (typeof window !== 'undefined' && window.speechSynthesis) {
+      const synth = window.speechSynthesis;
+      synth.cancel();
+      const u = new SpeechSynthesisUtterance(sentences[index]);
+      u.lang = 'en-US';
+      const voices = synth.getVoices();
+      const engVoice = voices.find(v => v.lang.startsWith('en') && v.name.toLowerCase().includes('female')) ||
+                        voices.find(v => v.lang.startsWith('en')) ||
+                        voices[0];
+      if (engVoice) u.voice = engVoice;
+      u.onend = () => {
+        // En algunos navegadores, onend se dispara cuando se cancela.
+        // Verificamos si realmente seguimos en estado playSentenceSequentially
+        playSentenceSequentially(index + 1);
+      };
+      u.onerror = () => {
+        setIsPlaying(false);
+      };
+      synth.speak(u);
+    } else {
+      setIsPlaying(false);
     }
   };
 
@@ -1383,12 +1831,12 @@ const VariationBox = ({ label, data, color, mini }: { label: string; data: any; 
   );
 };
 
-const FullExerciseRow = ({ label, value, onChange, result, placeholder }: { label: string, value: string, onChange: (v: string) => void, result?: any, placeholder: string }) => {
+const FullExerciseRow = ({ label, value, onChange, result, placeholder, disabled }: { label: string, value: string, onChange: (v: string) => void, result?: any, placeholder: string, disabled?: boolean }) => {
   return (
     <div className="space-y-2 animate-in fade-in slide-in-from-bottom-2">
       <div className="flex justify-between items-center px-2"><label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">{label}</label>{result && <span className={`text-[9px] font-black uppercase ${result.isCorrect ? 'text-emerald-500' : 'text-rose-500'}`}>{result.isCorrect ? '¡Excelente!' : 'Analizando...'}</span>}</div>
       <div className="relative group">
-        <input type="text" value={value} onChange={(e) => onChange(e.target.value)} disabled={!!result} placeholder={placeholder} className={`w-full py-4 px-6 rounded-2xl border-2 transition-all font-bold text-sm outline-none shadow-sm ${result ? (result.isCorrect ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-rose-50 border-rose-300 text-rose-800') : 'bg-white border-slate-100 focus:border-indigo-400 focus:ring-4 focus:ring-indigo-500/10'}`} />
+        <input type="text" value={value} onChange={(e) => onChange(e.target.value)} disabled={disabled || !!result} placeholder={placeholder} className={`w-full py-4 px-6 rounded-2xl border-2 transition-all font-bold text-sm outline-none shadow-sm ${result ? (result.isCorrect ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-rose-50 border-rose-300 text-rose-800') : 'bg-white border-slate-100 focus:border-indigo-400 focus:ring-4 focus:ring-indigo-500/10'}`} />
         {result && !result.isCorrect && (
           <div className="mt-2 p-4 bg-white rounded-xl border border-rose-100 shadow-sm animate-in zoom-in">
             <p className="text-[11px] font-bold text-slate-600 leading-relaxed italic">{result.feedback}</p>

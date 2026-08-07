@@ -1,9 +1,11 @@
-
 import React, { useState, useEffect, useRef } from 'react';
 import { Word, Story } from '../types';
 import { GeminiService } from '../services/geminiService';
 import { Icon } from '../constants';
 import { GoogleGenAI, Modality, LiveServerMessage, Blob } from '@google/genai';
+import { RoomState, updateRoomState } from '../services/roomService';
+import { useAuth } from '../contexts/AuthContext';
+import { addLessonCompleted } from '../services/firestoreService';
 
 interface Props {
   words: Word[];
@@ -12,11 +14,14 @@ interface Props {
   onBack: () => void;
   gemini: GeminiService;
   isPremium?: boolean;
+  roomState?: RoomState | null;
+  isHost?: boolean;
 }
 
 type SpeedMode = 'normal' | 'slow' | 'snail';
 
-const StoryView: React.FC<Props> = ({ words, stories, onSaveStory, onBack, gemini, isPremium = false }) => {
+const StoryView: React.FC<Props> = ({ words, stories, onSaveStory, onBack, gemini, isPremium = false, roomState, isHost }) => {
+  const { user } = useAuth();
   const [activeIdx, setActiveIdx] = useState<number | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [mode, setMode] = useState<'list' | 'reader' | 'practice'>('list');
@@ -198,15 +203,61 @@ const StoryView: React.FC<Props> = ({ words, stories, onSaveStory, onBack, gemin
     
     utterance.onerror = () => setIsPlaying(false);
     synthRef.current.speak(utterance);
+
+    if (isHost && roomState) {
+      updateRoomState(roomState.id, {
+        stateSync: {
+          ...roomState.stateSync,
+          storyAudioPlay: {
+            sentenceIndex: index,
+            speedRate: speed,
+            timestamp: Date.now()
+          }
+        }
+      });
+    }
   };
 
   const togglePlayback = () => {
     if (isPlaying) {
       synthRef.current.cancel();
       setIsPlaying(false);
+
+      if (isHost && roomState) {
+        updateRoomState(roomState.id, {
+          stateSync: {
+            ...roomState.stateSync,
+            storyAudioStop: {
+              timestamp: Date.now()
+            }
+          }
+        });
+      }
     } else {
       const startFrom = currentSentenceIdx === -1 ? 0 : currentSentenceIdx;
       playSentence(startFrom, mode === 'reader');
+    }
+  };
+
+  const playSingleWord = (word: string) => {
+    synthRef.current.cancel();
+    const u = new SpeechSynthesisUtterance(word);
+    u.lang = 'en-US';
+    u.voice = getFemaleVoice();
+    u.rate = speed === 'snail' ? 0.35 : speed === 'slow' ? 0.65 : 1.0;
+    synthRef.current.speak(u);
+
+    if (isHost && roomState) {
+      updateRoomState(roomState.id, {
+        stateSync: {
+          ...roomState.stateSync,
+          storyWordPlay: {
+            word,
+            speedRate: speed,
+            timestamp: Date.now()
+          }
+        }
+      });
     }
   };
 
@@ -218,15 +269,6 @@ const StoryView: React.FC<Props> = ({ words, stories, onSaveStory, onBack, gemin
     } else {
       playSingleWord(wordStr);
     }
-  };
-
-  const playSingleWord = (word: string) => {
-    synthRef.current.cancel();
-    const u = new SpeechSynthesisUtterance(word);
-    u.lang = 'en-US';
-    u.voice = getFemaleVoice();
-    u.rate = speed === 'snail' ? 0.35 : speed === 'slow' ? 0.65 : 1.0;
-    synthRef.current.speak(u);
   };
 
   const getWordData = (wordStr: string) => {
@@ -270,6 +312,88 @@ const StoryView: React.FC<Props> = ({ words, stories, onSaveStory, onBack, gemin
       setIsGenerating(false);
     }
   };
+
+  // 1. Host sync effect for StoryView
+  useEffect(() => {
+    if (isHost && roomState) {
+      updateRoomState(roomState.id, {
+        stateSync: {
+          ...roomState.stateSync,
+          storyActiveIdx: activeIdx,
+          storyMode: mode,
+          storySentenceIdx: currentSentenceIdx,
+          storyIsPlaying: isPlaying,
+          storySpeed: speed,
+          storySelectedWord: selectedWord,
+          storyShowPron: showPron,
+          storyShowTrans: showTrans
+        }
+      });
+    }
+  }, [activeIdx, mode, currentSentenceIdx, isPlaying, speed, selectedWord, showPron, showTrans, isHost, roomState?.id]);
+
+  // 2. Guest sync effect for StoryView
+  useEffect(() => {
+    if (!isHost && roomState?.stateSync) {
+      const sync = roomState.stateSync;
+      if (sync.storyActiveIdx !== undefined && sync.storyActiveIdx !== activeIdx) setActiveIdx(sync.storyActiveIdx);
+      if (sync.storyMode !== undefined && sync.storyMode !== mode) setMode(sync.storyMode);
+      if (sync.storySentenceIdx !== undefined && sync.storySentenceIdx !== currentSentenceIdx) setCurrentSentenceIdx(sync.storySentenceIdx);
+      if (sync.storyIsPlaying !== undefined && sync.storyIsPlaying !== isPlaying) setIsPlaying(sync.storyIsPlaying);
+      if (sync.storySpeed !== undefined && sync.storySpeed !== speed) setSpeed(sync.storySpeed);
+      if (sync.storySelectedWord !== undefined && JSON.stringify(sync.storySelectedWord) !== JSON.stringify(selectedWord)) {
+        setSelectedWord(sync.storySelectedWord);
+      }
+      if (sync.storyShowPron !== undefined && sync.storyShowPron !== showPron) setShowPron(sync.storyShowPron);
+      if (sync.storyShowTrans !== undefined && sync.storyShowTrans !== showTrans) setShowTrans(sync.storyShowTrans);
+    }
+  }, [isHost, roomState?.stateSync]);
+
+  // 3. Guest audio triggers
+  const lastPlayedSentenceRef = useRef<number>(0);
+  useEffect(() => {
+    if (!isHost && roomState?.stateSync?.storyAudioPlay) {
+      const { sentenceIndex, speedRate, timestamp } = roomState.stateSync.storyAudioPlay;
+      if (timestamp > lastPlayedSentenceRef.current) {
+        lastPlayedSentenceRef.current = timestamp;
+        synthRef.current.cancel();
+        if (sentences[sentenceIndex]) {
+          const utterance = new SpeechSynthesisUtterance(sentences[sentenceIndex].trim());
+          utterance.lang = 'en-US';
+          utterance.voice = getFemaleVoice();
+          utterance.rate = speedRate === 'snail' ? 0.35 : speedRate === 'slow' ? 0.65 : 1.0;
+          synthRef.current.speak(utterance);
+        }
+      }
+    }
+  }, [isHost, roomState?.stateSync?.storyAudioPlay, sentences]);
+
+  const lastPlayedWordRef = useRef<number>(0);
+  useEffect(() => {
+    if (!isHost && roomState?.stateSync?.storyWordPlay) {
+      const { word, speedRate, timestamp } = roomState.stateSync.storyWordPlay;
+      if (timestamp > lastPlayedWordRef.current) {
+        lastPlayedWordRef.current = timestamp;
+        synthRef.current.cancel();
+        const u = new SpeechSynthesisUtterance(word);
+        u.lang = 'en-US';
+        u.voice = getFemaleVoice();
+        u.rate = speedRate === 'snail' ? 0.35 : speedRate === 'slow' ? 0.65 : 1.0;
+        synthRef.current.speak(u);
+      }
+    }
+  }, [isHost, roomState?.stateSync?.storyWordPlay]);
+
+  const lastStoppedStoryRef = useRef<number>(0);
+  useEffect(() => {
+    if (!isHost && roomState?.stateSync?.storyAudioStop) {
+      const { timestamp } = roomState.stateSync.storyAudioStop;
+      if (timestamp > lastStoppedStoryRef.current) {
+        lastStoppedStoryRef.current = timestamp;
+        synthRef.current.cancel();
+      }
+    }
+  }, [isHost, roomState?.stateSync?.storyAudioStop]);
 
   useEffect(() => {
     synthRef.current.getVoices();
@@ -339,7 +463,14 @@ const StoryView: React.FC<Props> = ({ words, stories, onSaveStory, onBack, gemin
 
         <div className="p-6 bg-slate-800 border-t border-white/5 flex gap-4">
            <button onClick={() => { if(currentSentenceIdx > 0) setCurrentSentenceIdx(currentSentenceIdx - 1); }} className="flex-1 py-4 bg-white/5 text-white/60 rounded-2xl font-black text-xs uppercase">Anterior</button>
-           <button onClick={() => { if(currentSentenceIdx < sentences.length - 1) setCurrentSentenceIdx((currentSentenceIdx === -1 ? 0 : currentSentenceIdx) + 1); else setMode('reader'); }} className="flex-[2] py-4 bg-white/10 text-white rounded-2xl font-black text-xs uppercase">Siguiente Frase</button>
+           <button onClick={() => {
+             if (currentSentenceIdx < sentences.length - 1) {
+               setCurrentSentenceIdx((currentSentenceIdx === -1 ? 0 : currentSentenceIdx) + 1);
+             } else {
+               setMode('reader');
+               addLessonCompleted(user ? user.uid : null, 25);
+             }
+           }} className="flex-[2] py-4 bg-white/10 text-white rounded-2xl font-black text-xs uppercase">Siguiente Frase</button>
         </div>
       </div>
     );
@@ -348,7 +479,7 @@ const StoryView: React.FC<Props> = ({ words, stories, onSaveStory, onBack, gemin
   if (mode === 'reader' && activeStory) {
     return (
       <div className="flex flex-col h-full bg-[#fdfbf7] animate-in fade-in duration-300 relative">
-        <div className="flex items-center justify-between p-4 bg-[#fcf9f0] border-b border-amber-100/50 sticky top-0 z-50 h-14">
+        <div className={`flex items-center justify-between p-4 bg-[#fcf9f0] border-b border-amber-100/50 sticky top-0 z-50 h-14 ${roomState && !isHost ? 'pointer-events-none opacity-50' : ''}`}>
            <button onClick={() => { synthRef.current.cancel(); setMode('list'); }} className="text-amber-900/60 hover:text-amber-800 transition-colors p-2">
              <Icon name="arrow-left" className="text-lg" />
            </button>
@@ -379,7 +510,7 @@ const StoryView: React.FC<Props> = ({ words, stories, onSaveStory, onBack, gemin
         
         <div className="flex-1 overflow-y-auto p-6 md:p-8 space-y-6 scroll-smooth hide-scrollbar pb-48">
            <h2 className="text-2xl font-bold text-slate-800 tracking-tight">{activeStory.title}</h2>
-           <div className="leading-[3.2rem] text-slate-700">
+           <div className={`leading-[3.2rem] text-slate-700 ${roomState && !isHost ? 'pointer-events-none' : ''}`}>
               {sentences.map((sentence, sIdx) => (
                 <span key={sIdx} className={`inline transition-all duration-300 px-1 py-1 ${currentSentenceIdx === sIdx ? 'sentence-active' : ''}`}>
                   {sentence.split(' ').map((wordStr, wIdx) => {
@@ -424,7 +555,7 @@ const StoryView: React.FC<Props> = ({ words, stories, onSaveStory, onBack, gemin
           </div>
         )}
 
-        <div className="p-6 bg-[#fcf9f0] border-t border-amber-100/50 flex flex-col gap-6">
+        <div className={`p-6 bg-[#fcf9f0] border-t border-amber-100/50 flex flex-col gap-6 ${roomState && !isHost ? 'pointer-events-none opacity-50' : ''}`}>
            <div className="flex justify-between items-center px-2">
               <div className="flex bg-white rounded-full p-1 border border-slate-200 shadow-sm">
                  <button onClick={() => { setSpeed('snail'); if(isPlaying) playSentence(currentSentenceIdx, true); }} className={`px-3 py-1.5 rounded-full text-[10px] font-black transition-all ${speed === 'snail' ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-400'}`}>🐌 Caracol</button>
@@ -438,7 +569,7 @@ const StoryView: React.FC<Props> = ({ words, stories, onSaveStory, onBack, gemin
            </div>
            <div className="flex justify-center items-center gap-10">
               <button onClick={() => { if(currentSentenceIdx > 0) playSentence(currentSentenceIdx - 1, true); else playSentence(0, true); }} className="text-slate-300 hover:text-indigo-400 transition-colors"><Icon name="backward-fast" className="text-xl" /></button>
-              <button onClick={togglePlayback} className={`w-14 h-14 rounded-full flex items-center justify-center shadow-xl transition-all active:scale-95 border-2 border-white ${isPlaying ? 'bg-rose-500' : 'bg-indigo-600 ai-glow'}`}><Icon name={isPlaying ? "pause" : "play"} className="text-xl text-white" /></button>
+              <button onClick={togglePlayback} disabled={roomState && !isHost} className={`w-14 h-14 rounded-full flex items-center justify-center shadow-xl transition-all active:scale-95 border-2 border-white ${isPlaying ? 'bg-rose-500' : 'bg-indigo-600 ai-glow'}`}><Icon name={isPlaying ? "pause" : "play"} className="text-xl text-white" /></button>
               <button onClick={() => { if(currentSentenceIdx !== -1) playSentence(currentSentenceIdx, true); else playSentence(0, true); }} className="text-slate-300 hover:text-indigo-400 transition-colors"><Icon name="rotate-right" className="text-xl" /></button>
               <button onClick={() => { if(currentSentenceIdx < sentences.length - 1) playSentence(currentSentenceIdx + 1, true); }} className="text-slate-300 hover:text-indigo-400 transition-colors"><Icon name="forward-fast" className="text-xl" /></button>
            </div>
@@ -448,9 +579,9 @@ const StoryView: React.FC<Props> = ({ words, stories, onSaveStory, onBack, gemin
   }
 
   return (
-    <div className="p-6 space-y-6 animate-in slide-in-from-bottom duration-500 pb-24 relative min-h-full">
-      <div className="flex items-center justify-between"><div className="flex items-center gap-2"><button onClick={onBack} className="text-slate-500 p-2 hover:bg-slate-100 rounded-full transition-colors"><Icon name="arrow-left" /></button><h2 className="text-2xl font-black text-slate-800">Historias</h2></div><div className="w-10"></div></div>
-      <div className="space-y-4">
+    <div id="tour-stories-container" className="p-6 space-y-6 animate-in slide-in-from-bottom duration-500 pb-24 relative min-h-full">
+      <div className="flex items-center justify-between"><div className="flex items-center gap-2">{roomState && !isHost ? <div className="w-8" /> : <button onClick={onBack} className="text-slate-500 p-2 hover:bg-slate-100 rounded-full transition-colors"><Icon name="arrow-left" /></button>}<h2 className="text-2xl font-black text-slate-800">Historias</h2></div><div className="w-10"></div></div>
+      <div className={`space-y-4 ${roomState && !isHost ? 'pointer-events-none opacity-80' : ''}`}>
         {stories.map((s, idx) => (
           <button key={s.id} onClick={() => { setActiveIdx(idx); setMode('reader'); setCurrentSentenceIdx(-1); setSelectedWord(null); }} className="bg-white p-5 rounded-[2rem] border border-slate-100 shadow-sm flex items-center gap-4 hover:bg-indigo-50 transition-all group w-full text-left">
             <div className="w-12 h-12 bg-amber-50 text-amber-600 rounded-2xl flex items-center justify-center text-xl shadow-inner group-hover:bg-white transition-colors"><Icon name="book-open" /></div>

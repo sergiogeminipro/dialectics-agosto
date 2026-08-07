@@ -1,23 +1,30 @@
 {
-  "name": "mega-curso-inglés-ai-edition",
+  "name": "dialectics-ai-curso-de-idiomas",
   "private": true,
   "version": "0.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "ai:install": "node server/installBedrockDeps.mjs",
+    "ai:server": "node server/bedrockProxy.mjs",
+    "dev:bedrock": "node server/devBedrock.mjs",
     "build": "vite build",
     "preview": "vite preview"
   },
   "dependencies": {
+    "@capacitor/android": "^8.4.0",
+    "@capacitor/core": "^8.4.0",
     "@google/genai": "^1.50.1",
     "@google/generative-ai": "^0.24.1",
     "@stripe/stripe-js": "^9.3.1",
     "firebase": "^12.9.0",
     "lucide-react": "^0.575.0",
+    "peerjs": "^1.5.5",
     "react": "^19.2.3",
     "react-dom": "^19.2.3"
   },
   "devDependencies": {
+    "@capacitor/cli": "^8.4.0",
     "@tailwindcss/postcss": "^4.2.4",
     "@tailwindcss/vite": "^4.2.4",
     "@types/node": "^22.14.0",

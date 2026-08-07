@@ -1,13 +1,16 @@
 import React, { useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
+import { PRIVACY_POLICY } from '../data/privacyPolicy';
 
 const AuthScreen: React.FC = () => {
-    const { login, register, googleLogin, error, clearError, loading: authLoading, guestLogin } = useAuth();
+    const { login, register, googleLogin, error, clearError, loading: authLoading } = useAuth();
     const [isRegister, setIsRegister] = useState(false);
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [displayName, setDisplayName] = useState('');
     const [loading, setLoading] = useState(false);
+    const [privacyAccepted, setPrivacyAccepted] = useState(false);
+    const [showPrivacyModal, setShowPrivacyModal] = useState(false);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -45,7 +48,7 @@ const AuthScreen: React.FC = () => {
             {/* Logo / Branding */}
             <div className="text-center mb-10 animate-in fade-in duration-700">
                 <div className="w-24 h-24 rounded-[1.8rem] overflow-hidden mx-auto mb-5 shadow-xl border border-indigo-100 bg-white flex items-center justify-center">
-                    <img src="/corgi_head_avatar.png" alt="Dialectics Logo" className="w-full h-full object-cover" />
+                    <img src="/corgi_assets/cabezas_expresiones/corgi_cabeza_sonrisa_amigable.png" alt="Dialectics Logo" className="w-full h-full object-cover mix-blend-multiply" />
                 </div>
                 <h1 className="text-2xl font-black text-slate-800 tracking-tight">Dialectics IA Idioms</h1>
                 <p className="text-slate-400 text-xs font-bold uppercase tracking-[0.2em] mt-2">Tu plataforma de inglés con IA</p>
@@ -117,10 +120,35 @@ const AuthScreen: React.FC = () => {
                         </div>
                     )}
 
+                    {/* Privacy Checkbox (Registration Only) */}
+                    {isRegister && (
+                        <div className="flex items-start gap-3 py-2 px-1 animate-in slide-in-from-top duration-300">
+                            <input
+                                type="checkbox"
+                                id="privacy-check"
+                                checked={privacyAccepted}
+                                onChange={(e) => setPrivacyAccepted(e.target.checked)}
+                                className="mt-1 cursor-pointer w-4 h-4 text-indigo-600 bg-slate-50 border-2 border-slate-200 rounded focus:ring-indigo-500 focus:ring-2 focus:ring-offset-2"
+                                required
+                            />
+                            <label htmlFor="privacy-check" className="text-[10px] font-bold text-slate-500 leading-normal select-none">
+                                Declaro que he leído y acepto la{" "}
+                                <button
+                                    type="button"
+                                    onClick={() => setShowPrivacyModal(true)}
+                                    className="text-indigo-600 font-extrabold hover:underline inline align-baseline"
+                                >
+                                    Política de Privacidad de Datos
+                                </button>{" "}
+                                de Dialectics AI.
+                            </label>
+                        </div>
+                    )}
+
                     {/* Submit */}
                     <button
                         type="submit"
-                        disabled={loading}
+                        disabled={loading || (isRegister && !privacyAccepted)}
                         className="w-full py-4 bg-indigo-600 text-white rounded-2xl font-black text-sm uppercase tracking-widest shadow-lg shadow-indigo-200 hover:bg-indigo-700 active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                         {loading ? (
@@ -154,14 +182,6 @@ const AuthScreen: React.FC = () => {
                     Continuar con Google
                 </button>
 
-                <button
-                    onClick={guestLogin}
-                    disabled={loading}
-                    className="w-full mt-4 py-3 bg-slate-100 border-2 border-transparent rounded-2xl font-black text-[10px] text-slate-500 uppercase tracking-widest hover:bg-slate-200 active:scale-[0.98] transition-all disabled:opacity-50"
-                >
-                    Entrar como invitado (Skip)
-                </button>
-
                 {/* Toggle link */}
                 <p className="text-center mt-6 text-xs text-slate-400 font-medium">
                     {isRegister ? '¿Ya tienes cuenta? ' : '¿No tienes cuenta? '}
@@ -175,6 +195,46 @@ const AuthScreen: React.FC = () => {
             <p className="text-[9px] text-slate-300 font-bold uppercase tracking-[0.2em] mt-8">
                 Powered by Firebase & Gemini AI
             </p>
+
+            {/* Privacy Policy Modal Overlay */}
+            {showPrivacyModal && (
+                <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-6 animate-in fade-in duration-300">
+                    <div className="bg-white rounded-[2rem] max-w-md w-full max-h-[85vh] flex flex-col p-6 shadow-2xl border border-slate-100 animate-in zoom-in duration-300">
+                        <div className="flex items-center justify-between pb-4 border-b border-slate-100 shrink-0">
+                            <h3 className="text-sm font-black text-slate-800 uppercase tracking-wider">Política de Privacidad de Datos</h3>
+                            <button 
+                                onClick={() => setShowPrivacyModal(false)}
+                                className="p-1.5 hover:bg-slate-100 rounded-xl text-slate-400 hover:text-slate-600 transition-colors"
+                            >
+                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M6 18L18 6M6 6l12 12"/></svg>
+                            </button>
+                        </div>
+                        
+                        <div className="flex-1 overflow-y-auto py-5 space-y-4 pr-1 text-slate-600 text-[11px] leading-relaxed">
+                            {PRIVACY_POLICY.map((section, idx) => (
+                                <div key={idx} className="space-y-1.5 text-left">
+                                    <h4 className="font-extrabold text-slate-800 text-xs">{section.title}</h4>
+                                    {section.content.map((paragraph, pIdx) => (
+                                        <p key={pIdx} className="font-medium text-slate-500">{paragraph}</p>
+                                    ))}
+                                </div>
+                            ))}
+                        </div>
+                        
+                        <div className="pt-4 border-t border-slate-100 flex justify-end shrink-0">
+                            <button
+                                onClick={() => {
+                                    setPrivacyAccepted(true);
+                                    setShowPrivacyModal(false);
+                                }}
+                                className="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white rounded-xl text-[10px] font-black uppercase tracking-widest shadow-md transition-all"
+                            >
+                                Aceptar y Cerrar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

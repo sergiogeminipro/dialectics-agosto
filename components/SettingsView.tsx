@@ -13,7 +13,7 @@ const SettingsView: React.FC<Props> = ({ settings, onSave, onBack }) => {
   const [local, setLocal] = useState<AppSettings>(settings);
 
   return (
-    <div className="p-6 space-y-8 animate-in fade-in duration-500">
+    <div id="tour-settings-container" className="p-6 space-y-8 animate-in fade-in duration-500">
       <div className="flex items-center gap-3">
         <button onClick={onBack} className="text-slate-500 p-1"><Icon name="arrow-left" /></button>
         <h2 className="text-xl font-black text-slate-800">Configuración</h2>

@@ -5,6 +5,7 @@ export interface Word {
   es: string;
   pron: string;
   img: string;
+  categoryId?: string;
 }
 
 export interface Story {
@@ -36,6 +37,7 @@ export interface UserStats {
   lastVisit: number;
   dailyWordsGoal: number;
   dailyLessonsGoal: number;
+  dailyMinutesGoal?: number; // Added
   history: Record<string, DailyActivity>; // Key: YYYY-MM-DD
 }
 

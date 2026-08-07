@@ -25,5 +25,14 @@
     },
     "allowImportingTsExtensions": true,
     "noEmit": true
-  }
+  },
+  "exclude": [
+    "node_modules",
+    "dist",
+    "server",
+    "antiguos",
+    "Dialectics version light",
+    "Ejemplos para la ia",
+    "old_HomeView.tsx"
+  ]
 }

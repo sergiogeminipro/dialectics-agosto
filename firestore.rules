@@ -1,0 +1,19 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Reglas para los Usuarios y el Ranking
+    match /users/{userId} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && request.auth.uid == userId;
+      match /{document=**} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+    }
+
+    // Reglas relajadas para Salas Multijugador en etapa de desarrollo
+    match /rooms/{roomId} {
+      allow read, write: if request.auth != null;
+    }
+  }
+}

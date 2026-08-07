@@ -74,7 +74,7 @@ const AIGenerator: React.FC<Props> = ({ words, srsData, onBack }) => {
           {loading ? (
             <div className="text-center">
               <div className="w-28 h-28 rounded-[2rem] overflow-hidden mx-auto mb-4 shadow-xl border border-indigo-100 bg-white flex items-center justify-center select-none">
-                <img src="/webp_320/pensando.webp" alt="AI Thinking" className="w-full h-full object-cover" />
+                <img src="/webp_320/pensando.png" alt="AI Thinking" className="w-full h-full object-cover" />
               </div>
               <p className="text-slate-500 font-bold">Invocando Inteligencia Artificial...</p>
             </div>

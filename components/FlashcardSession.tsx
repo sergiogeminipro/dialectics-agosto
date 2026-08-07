@@ -2,6 +2,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Word, SRSItem, AppSettings } from '../types';
 import { Icon } from '../constants';
+import { RoomState, updateRoomState } from '../services/roomService';
 
 interface Props {
   words: Word[];
@@ -12,6 +13,8 @@ interface Props {
   settings: AppSettings;
   onBack: () => void;
   sessionType?: 'hard' | 'listening' | 'general';
+  roomState?: RoomState | null;
+  isHost?: boolean;
 }
 
 const FlashcardSession: React.FC<Props> = ({
@@ -22,7 +25,9 @@ const FlashcardSession: React.FC<Props> = ({
   onToggleListeningFocus,
   settings,
   onBack,
-  sessionType = 'general'
+  sessionType = 'general',
+  roomState,
+  isHost
 }) => {
   const [sessionWords] = useState<Word[]>([...words]);
   const [currentIdx, setCurrentIdx] = useState(0);
@@ -61,11 +66,189 @@ const FlashcardSession: React.FC<Props> = ({
     window.speechSynthesis.speak(u);
   };
 
+  // 1. Host effect: sync state to Firestore
+  useEffect(() => {
+    if (isHost && roomState) {
+      updateRoomState(roomState.id, {
+        stateSync: {
+          ...roomState.stateSync,
+          flashcardIdx: currentIdx,
+          flashcardFlipped: isFlipped,
+          flashcardFinished: isFinished,
+          flashcardExitDirection: exitDirection
+        }
+      });
+    }
+  }, [currentIdx, isFlipped, isFinished, exitDirection, isHost, roomState?.id]);
+
+  // 2. Guest effect: sync state from Firestore (without drag pos/states to prevent lag)
+  useEffect(() => {
+    if (!isHost && roomState?.stateSync) {
+      const sync = roomState.stateSync;
+      if (sync.flashcardIdx !== undefined && sync.flashcardIdx !== currentIdx) {
+        setCurrentIdx(sync.flashcardIdx);
+      }
+      if (sync.flashcardFlipped !== undefined && sync.flashcardFlipped !== isFlipped) {
+        setIsFlipped(sync.flashcardFlipped);
+      }
+      if (sync.flashcardFinished !== undefined && sync.flashcardFinished !== isFinished) {
+        setIsFinished(sync.flashcardFinished);
+      }
+      if (sync.flashcardExitDirection !== undefined && sync.flashcardExitDirection !== exitDirection) {
+        setExitDirection(sync.flashcardExitDirection);
+      }
+    }
+  }, [isHost, roomState?.stateSync]);
+
+  // 3. Audio sync effect for Guest
+  const lastPlayedAudioRef = useRef<number>(0);
+  useEffect(() => {
+    if (!isHost && roomState?.stateSync?.audioPlay) {
+      const { wordId, speed, timestamp } = roomState.stateSync.audioPlay;
+      if (timestamp > lastPlayedAudioRef.current) {
+        lastPlayedAudioRef.current = timestamp;
+        playAudio(speed);
+      }
+    }
+  }, [isHost, roomState?.stateSync?.audioPlay]);
+
+  // 4. Host audio trigger helper
+  const triggerAudioPlay = (rate: number) => {
+    playAudio(rate);
+    if (isHost && roomState && currentWord) {
+      updateRoomState(roomState.id, {
+        stateSync: {
+          ...roomState.stateSync,
+          audioPlay: {
+            wordId: currentWord.id,
+            speed: rate,
+            timestamp: Date.now()
+          }
+        }
+      });
+    }
+  };
+
+  const handlePlayAudio = (rate: number) => {
+    if (roomState) {
+      if (isHost) triggerAudioPlay(rate);
+    } else {
+      playAudio(rate);
+    }
+  };
+
+  // 5. Host SRS action sync
+  const triggerSrsAction = (wordId: string, difficulty: SRSItem['difficulty']) => {
+    onUpdateSRS(wordId, difficulty);
+    if (isHost && roomState) {
+      updateRoomState(roomState.id, {
+        lastSrsAction: {
+          wordId,
+          difficulty,
+          timestamp: Date.now()
+        }
+      });
+    }
+  };
+
+  const handleUpdateSRSLocal = (wordId: string, difficulty: SRSItem['difficulty']) => {
+    if (roomState) {
+      if (isHost) triggerSrsAction(wordId, difficulty);
+    } else {
+      onUpdateSRS(wordId, difficulty);
+    }
+  };
+
+  // 6. Guest SRS listener
+  const lastSrsActionRef = useRef<number>(0);
+  useEffect(() => {
+    if (!isHost && roomState?.lastSrsAction) {
+      const { wordId, difficulty, timestamp } = roomState.lastSrsAction;
+      if (timestamp > lastSrsActionRef.current) {
+        lastSrsActionRef.current = timestamp;
+        onUpdateSRS(wordId, difficulty);
+      }
+    }
+  }, [isHost, roomState?.lastSrsAction, onUpdateSRS]);
+
+  // 7. Host bulk SRS sync
+  const triggerBulkSrsAction = (updates: any[]) => {
+    onBulkUpdateSRS(updates);
+    if (isHost && roomState) {
+      updateRoomState(roomState.id, {
+        lastBulkSrsAction: {
+          updates,
+          timestamp: Date.now()
+        }
+      });
+    }
+  };
+
+  const handleBulkUpdateSRSLocal = (updates: any[]) => {
+    if (roomState) {
+      if (isHost) triggerBulkSrsAction(updates);
+    } else {
+      onBulkUpdateSRS(updates);
+    }
+  };
+
+  // 8. Guest bulk SRS listener
+  const lastBulkSrsActionRef = useRef<number>(0);
+  useEffect(() => {
+    if (!isHost && roomState?.lastBulkSrsAction) {
+      const { updates, timestamp } = roomState.lastBulkSrsAction;
+      if (timestamp > lastBulkSrsActionRef.current) {
+        lastBulkSrsActionRef.current = timestamp;
+        onBulkUpdateSRS(updates);
+      }
+    }
+  }, [isHost, roomState?.lastBulkSrsAction, onBulkUpdateSRS]);
+
+  // 9. Host listening focus sync
+  const triggerToggleListeningFocus = (wordId: string, forceState?: boolean) => {
+    onToggleListeningFocus(wordId, forceState);
+    if (isHost && roomState) {
+      updateRoomState(roomState.id, {
+        lastToggleListening: {
+          wordId,
+          forceState: forceState !== undefined ? forceState : null,
+          timestamp: Date.now()
+        }
+      });
+    }
+  };
+
+  const handleToggleListeningFocusLocal = (wordId: string, forceState?: boolean) => {
+    if (roomState) {
+      if (isHost) triggerToggleListeningFocus(wordId, forceState);
+    } else {
+      onToggleListeningFocus(wordId, forceState);
+    }
+  };
+
+  // 10. Guest listening focus listener
+  const lastToggleListeningRef = useRef<number>(0);
+  useEffect(() => {
+    if (!isHost && roomState?.lastToggleListening) {
+      const { wordId, forceState, timestamp } = roomState.lastToggleListening;
+      if (timestamp > lastToggleListeningRef.current) {
+        lastToggleListeningRef.current = timestamp;
+        onToggleListeningFocus(wordId, forceState === null ? undefined : forceState);
+      }
+    }
+  }, [isHost, roomState?.lastToggleListening, onToggleListeningFocus]);
+
   useEffect(() => {
     if (isFlipped && settings.autoPlayAudio) {
-      playAudio(1.0);
+      if (roomState) {
+        if (isHost) {
+          triggerAudioPlay(1.0);
+        }
+      } else {
+        playAudio(1.0);
+      }
     }
-  }, [isFlipped, currentIdx]);
+  }, [isFlipped, currentIdx, isHost, roomState]);
 
   // Inicializar selección al terminar basándose en lo que el usuario marcó como "fácil" o "bien"
   useEffect(() => {
@@ -93,7 +276,7 @@ const FlashcardSession: React.FC<Props> = ({
 
     // Solo actualizar inmediatamente si es una sesión general
     if (sessionType === 'general') {
-      onUpdateSRS(currentWord.id, difficulty);
+      handleUpdateSRSLocal(currentWord.id, difficulty);
     }
 
     setTimeout(() => {
@@ -123,7 +306,7 @@ const FlashcardSession: React.FC<Props> = ({
 
     // Registrar foco de escucha localmente o en tiempo real
     if (sessionType === 'general') {
-      onToggleListeningFocus(currentWord.id, true);
+      handleToggleListeningFocusLocal(currentWord.id, true);
     } else {
       setSessionResults(prev => ({
         ...prev,
@@ -159,12 +342,13 @@ const FlashcardSession: React.FC<Props> = ({
         difficulty: sessionType === 'hard' ? 'easy' : undefined
       }));
 
-      onBulkUpdateSRS(updates);
+      handleBulkUpdateSRSLocal(updates);
     }
     onBack();
   };
 
   const onPointerDown = (e: React.PointerEvent) => {
+    if (roomState && !isHost) return;
     if (exitDirection) return;
     setIsDragging(true);
     startPos.current = { x: e.clientX, y: e.clientY };
@@ -200,6 +384,26 @@ const FlashcardSession: React.FC<Props> = ({
     }
   };
 
+  if (sessionWords.length === 0) {
+    return (
+      <div className="flex flex-col h-full bg-white items-center justify-center p-6 text-center animate-in zoom-in duration-300">
+        <div className="w-20 h-20 bg-slate-100 rounded-[1.5rem] flex items-center justify-center mb-6">
+          <span className="text-3xl">📭</span>
+        </div>
+        <h2 className="text-xl font-black text-slate-800">Módulo sin vocabulario</h2>
+        <p className="text-slate-500 text-sm max-w-xs mb-8">
+          Aún no tienes palabras agregadas a este módulo. Ve al editor para comenzar a añadir vocabulario.
+        </p>
+        <button
+          onClick={onBack}
+          className="px-8 py-3 bg-indigo-600 text-white rounded-2xl font-black text-sm uppercase tracking-widest shadow-lg shadow-indigo-100 hover:bg-indigo-700 active:scale-[0.98] transition-all"
+        >
+          Volver
+        </button>
+      </div>
+    );
+  }
+
   if (isFinished) {
     const isSpecial = sessionType === 'hard' || sessionType === 'listening';
     const listName = sessionType === 'hard' ? 'Difíciles' : 'Escucha';
@@ -210,7 +414,7 @@ const FlashcardSession: React.FC<Props> = ({
         <div className="relative w-28 h-28 rounded-full bg-white p-1 flex items-center justify-center border-2 border-amber-300 glow-gold-neon scale-up-reactive mb-4 mt-6">
           <div className="absolute -inset-1 rounded-full bg-gradient-to-tr from-amber-500 via-yellow-300 to-amber-500 opacity-60 blur-xs z-[-1]"></div>
           <div className="w-full h-full rounded-full overflow-hidden border border-amber-100 flex items-center justify-center">
-            <img src="/webp_320/objetivo_alcanzado.webp" alt="Proud Corgi" className="w-full h-full object-contain p-1 bg-white" />
+            <img src="/corgi_assets/poses_cuerpo_completo/corgi_logro_trofeo_celebrando_corona_lazo_verde.png" alt="Proud Corgi" className="w-full h-full object-contain p-1 bg-white mix-blend-multiply" />
           </div>
         </div>
 
@@ -308,16 +512,18 @@ const FlashcardSession: React.FC<Props> = ({
   const isListeningFocus = srsData[currentWord.id]?.listeningFocus;
 
   return (
-    <div className="flex flex-col h-full bg-[#f0f9ff] animate-in fade-in duration-500 overflow-hidden">
+    <div id="tour-flashcards-session" className="flex flex-col h-full bg-[#f0f9ff] animate-in fade-in duration-500 overflow-hidden">
       {/* Header con Botón de Anterior en el centro */}
       <div className="p-3 bg-white border-b flex justify-between items-center h-14 shrink-0 z-[100] shadow-sm px-4 relative">
-        <button onClick={onBack} className="text-slate-400 p-2 hover:bg-slate-50 rounded-full transition-colors"><Icon name="xmark" /></button>
+        {roomState && !isHost ? <div className="w-10" /> : (
+          <button onClick={onBack} className="text-slate-400 p-2 hover:bg-slate-50 rounded-full transition-colors"><Icon name="xmark" /></button>
+        )}
 
         <div className="absolute left-1/2 -translate-x-1/2 flex items-center">
           <button
             onClick={handlePrevious}
-            disabled={currentIdx === 0}
-            className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all ${currentIdx > 0 ? 'bg-slate-100 text-slate-600 hover:bg-slate-200 shadow-sm active:scale-95' : 'bg-slate-50 text-slate-200 cursor-not-allowed'}`}
+            disabled={currentIdx === 0 || (roomState && !isHost)}
+            className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all ${currentIdx > 0 && !(roomState && !isHost) ? 'bg-slate-100 text-slate-600 hover:bg-slate-200 shadow-sm active:scale-95' : 'bg-slate-50 text-slate-200 cursor-not-allowed'}`}
             title="Tarjeta Anterior"
           >
             <Icon name="backward-step" className="text-sm" />
@@ -326,8 +532,10 @@ const FlashcardSession: React.FC<Props> = ({
 
         <div className="flex items-center gap-4">
           <button
-            onClick={(e) => { e.preventDefault(); e.stopPropagation(); onToggleListeningFocus(currentWord.id); }}
-            className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all shadow-sm ${isListeningFocus ? 'bg-indigo-600 text-white ai-glow' : 'bg-slate-50 text-slate-300 border border-slate-100'}`}
+            id="tour-flashcard-listening-focus"
+            onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleToggleListeningFocusLocal(currentWord.id); }}
+            disabled={roomState && !isHost}
+            className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all shadow-sm ${isListeningFocus ? 'bg-indigo-600 text-white ai-glow' : 'bg-slate-50 text-slate-300 border border-slate-100'} ${roomState && !isHost ? 'opacity-50 pointer-events-none' : ''}`}
             title="Foco de Escucha"
           >
             <Icon name="ear-listen" className={`text-sm ${isListeningFocus ? 'animate-pulse' : ''}`} />
@@ -343,6 +551,7 @@ const FlashcardSession: React.FC<Props> = ({
 
       <div className="flex-1 flex flex-col items-center justify-center relative touch-none pt-4 pb-2 overflow-hidden">
         <div
+          id="tour-flashcard-card"
           style={swipeStyle as any}
           className={`w-[336px] h-[400px] relative z-10 ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
           onPointerDown={onPointerDown}
@@ -384,15 +593,15 @@ const FlashcardSession: React.FC<Props> = ({
                 <h3 className="text-5xl font-black text-center mb-6 pointer-events-none truncate w-full px-2">{isEnToEs ? currentWord.es : currentWord.en}</h3>
                 {!isEnToEs && <p className="text-indigo-200 font-mono text-xl mb-12 italic pointer-events-none">/{currentWord.pron}/</p>}
 
-                <div className="flex justify-center gap-5 mt-4">
-                  <button onPointerDown={e => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); playAudio(0.35); }} className="w-16 h-16 bg-white/20 rounded-full flex flex-col items-center justify-center hover:bg-white/30 transition-all active:scale-90 shadow-lg border border-white/10">
+                <div id="tour-flashcard-audio-buttons" className={`flex justify-center gap-5 mt-4 ${roomState && !isHost ? 'pointer-events-none opacity-50' : ''}`}>
+                  <button onPointerDown={e => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); handlePlayAudio(0.35); }} className="w-16 h-16 bg-white/20 rounded-full flex flex-col items-center justify-center hover:bg-white/30 transition-all active:scale-90 shadow-lg border border-white/10">
                     <span className="text-2xl">🐌</span>
                     <span className="text-[8px] font-black uppercase mt-0.5">Extra</span>
                   </button>
-                  <button onPointerDown={e => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); playAudio(0.65); }} className="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center hover:bg-white/30 transition-all active:scale-90 shadow-lg border border-white/10">
+                  <button onPointerDown={e => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); handlePlayAudio(0.65); }} className="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center hover:bg-white/30 transition-all active:scale-90 shadow-lg border border-white/10">
                     <span className="text-2xl">🐢</span>
                   </button>
-                  <button onPointerDown={e => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); playAudio(1.0); }} className="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center hover:bg-white/30 transition-all active:scale-90 shadow-lg border border-white/10">
+                  <button onPointerDown={e => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); handlePlayAudio(1.0); }} className="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center hover:bg-white/30 transition-all active:scale-90 shadow-lg border border-white/10">
                     <span className="text-2xl">🐰</span>
                   </button>
                 </div>
@@ -409,7 +618,7 @@ const FlashcardSession: React.FC<Props> = ({
         </div>
       </div>
 
-      <div className="px-6 pb-10 pt-4 bg-white/30 backdrop-blur-sm rounded-t-[3rem] border-t border-white/50 z-20 shadow-[0_-10px_30px_rgba(0,0,0,0.02)]">
+      <div id="tour-flashcard-rating" className={`px-6 pb-10 pt-4 bg-white/30 backdrop-blur-sm rounded-t-[3rem] border-t border-white/50 z-20 shadow-[0_-10px_30px_rgba(0,0,0,0.02)] ${roomState && !isHost ? 'pointer-events-none opacity-50' : ''}`}>
         {isFlipped ? (
           <div className="grid grid-cols-3 gap-3 animate-in fade-in zoom-in-95 duration-200">
             <button 
@@ -443,7 +652,7 @@ const FlashcardSession: React.FC<Props> = ({
             </button>
           </div>
         ) : (
-          <button onClick={() => setIsFlipped(true)} className="w-full py-5 bg-indigo-600 text-white rounded-[2rem] font-black shadow-xl active:scale-95 uppercase text-sm border-b-4 border-black/20 tracking-widest">Mostrar Respuesta</button>
+          <button id="tour-flashcard-show-answer" onClick={() => setIsFlipped(true)} className="w-full py-5 bg-indigo-600 text-white rounded-[2rem] font-black shadow-xl active:scale-95 uppercase text-sm border-b-4 border-black/20 tracking-widest">Mostrar Respuesta</button>
         )}
       </div>
 

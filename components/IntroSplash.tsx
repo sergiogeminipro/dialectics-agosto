@@ -57,7 +57,7 @@ const IntroSplash: React.FC<Props> = ({ onFinish }) => {
           <div className="absolute w-32 h-32 rounded-full bg-gradient-to-tr from-indigo-500 via-amber-400 to-cyan-400 opacity-60 blur-md animate-spin-slow z-0"></div>
           
           <img 
-            src="/corgi_head_avatar.png" 
+            src="/corgi_assets/poses_cuerpo_completo/corgi_tutor_bienvenida_varita_corona_gafas_lazo_verde.png" 
             alt="Dialectics Corgi" 
             className="w-28 h-28 object-contain relative z-10 filter drop-shadow-[0_10px_20px_rgba(99,102,241,0.35)] animate-float" 
           />

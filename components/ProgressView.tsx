@@ -30,7 +30,7 @@ const ProgressView: React.FC<Props> = ({ words, srsData, onUpdateSRS, onBack }) 
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-2 p-4">
+      <div id="tour-progress-chart" className="grid grid-cols-3 gap-2 p-4">
         <TabButton label="Difícil" count={counts.hard} active={activeTab === 'hard'} color="red" onClick={() => setActiveTab('hard')} />
         <TabButton label="Bien" count={counts.medium} active={activeTab === 'medium'} color="yellow" onClick={() => setActiveTab('medium')} />
         <TabButton label="Fácil" count={counts.easy} active={activeTab === 'easy'} color="green" onClick={() => setActiveTab('easy')} />
